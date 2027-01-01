@@ -255,6 +255,35 @@ function validateWidget(root) {
   const serialized = JSON.stringify(root);
   assert.ok(serialized.length > 0);
   assert.deepEqual(JSON.parse(serialized), root);
+  assertEgernSafeLayout(root);
+}
+
+// 真机验证：Egern 在 row 内放带 flex 的 column 时，会把 column 内文字
+// 当作居中块排版，导致品牌标题、主金额和指标卡整体错位。关键内容一律
+// 用 root 级别的扁平 row + spacer 排版；这里把它固化成结构回归测试。
+function assertEgernSafeLayout(root) {
+  const visit = (node, parent, path) => {
+    if (!node || typeof node !== 'object') return;
+    if (Array.isArray(node.children)) {
+      node.children.forEach((child, index) => {
+        if (
+          child &&
+          child.type === 'stack' &&
+          child.direction === 'column' &&
+          parent &&
+          parent.type === 'stack' &&
+          parent.direction === 'row'
+        ) {
+          assert.fail(`${path}.children[${index}]: column inside row is not allowed in Egern layout`);
+        }
+        if (child && child.type === 'stack' && child.direction === 'column') {
+          assert.equal(child.flex, undefined, `${path}.children[${index}]: flex column shifts content`);
+        }
+        visit(child, node, `${path}.children[${index}]`);
+      });
+    }
+  };
+  visit(root, null, 'widget');
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -648,31 +677,39 @@ test('renders small, medium and large widgets with valid Egern DSL', () => {
   assert.ok(smallTexts.includes('DeepSeek 余额'));
   assert.ok(smallTexts.includes('$194.00'));
   assert.ok(smallTexts.includes('已用 25.5%'));
-  assert.ok(smallTexts.includes('首日可用 $5.00'));
-  assert.ok(smallTexts.includes('2月1日续期'));
+  assert.ok(smallTexts.includes('2/1续期'));
+  assert.ok(!smallTexts.includes('首日可用 $5.00'), 'small should stay focused on core quota');
+  assert.ok(!smallTexts.includes('总额 $260.00'), 'small should not compete with secondary totals');
 
   const mediumTexts = collectText(medium);
   assert.ok(mediumTexts.includes('DeepSeek 等效剩余额度'));
-  assert.ok(mediumTexts.includes('总额 $260.00'));
   assert.ok(mediumTexts.includes('首日可用 $5.00'));
   assert.ok(mediumTexts.includes('更新于 14:00'));
   assert.ok(mediumTexts.includes('$194.00'));
+  assert.ok(mediumTexts.includes('2月1日续期'));
 
   const largeTexts = collectText(large);
   assert.ok(largeTexts.includes('Pass Plus'));
-  assert.ok(largeTexts.includes('$260.00'));
-  assert.ok(largeTexts.includes('首日额度开放中'));
-  assert.ok(largeTexts.includes('还可 $5.00'));
+  assert.ok(largeTexts.includes('本月总额 $260.00'));
+  assert.ok(largeTexts.includes('首日额度 · 还可 $5.00'));
   assert.ok(largeTexts.includes('账户 · tm_vk_***test'));
   assert.ok(largeTexts.some((text) => text.includes('2027年') || text.includes('1月2日')));
+  assert.ok(largeTexts.includes('按 DeepSeek 峰时价折算'));
   assert.ok(allNodes(large).some((node) => node.type === 'spacer' && node.flex === 1));
 });
 
 test('embeds the official RouterPlus favicon instead of hotlinking it', () => {
-  const asset = readFileSync(new URL('../assets/routerplus-favicon.svg', import.meta.url));
-  const expected = `data:image/svg+xml;base64,${asset.toString('base64')}`;
+  const asset = readFileSync(new URL('../assets/routerplus-favicon.png', import.meta.url));
+  const expected = `data:image/png;base64,${asset.toString('base64')}`;
   assert.equal(FAVICON_SRC, expected);
   assert.ok(FAVICON_SRC.length < 8192);
+  // 官方 PNG 必须是方形位图；Egern 对非 0 0 起始的 SVG viewBox 会裁切/错位。
+  assert.equal(asset.readUInt32BE(16), 192);
+  assert.equal(asset.readUInt32BE(20), 192);
+
+  const vector = readFileSync(new URL('../assets/routerplus-favicon.svg', import.meta.url), 'utf8');
+  assert.ok(vector.includes('viewBox="0 0 32 32"'));
+  assert.ok(!vector.includes('viewBox="265'));
 
   const snapshot = snapshotFor();
   const meta = { now: NOW, refreshAfter: new Date(NOW + 900000).toISOString(), stale: false };
@@ -681,7 +718,7 @@ test('embeds the official RouterPlus favicon instead of hotlinking it', () => {
     validateWidget(rendered);
     const logo = allNodes(rendered).find((node) => node.type === 'image' && node.src === FAVICON_SRC);
     assert.ok(logo, `${family} should show the RouterPlus favicon`);
-    assert.ok(logo.width >= 30 && logo.width === logo.height, `${family} favicon should be square and legible`);
+    assert.ok(logo.width >= 24 && logo.width === logo.height, `${family} favicon should be square and legible`);
     assert.equal(logo.resizeMode, 'contain');
     const remoteImages = allNodes(rendered).filter(
       (node) => node.type === 'image' && /^https?:\/\//i.test(String(node.src)),
@@ -715,37 +752,36 @@ test('uses a responsive visual hierarchy across widget sizes', () => {
   const medium = renderSnapshot('systemMedium', snapshot, meta);
   const large = renderSnapshot('systemLarge', snapshot, meta);
 
-  // Small 的顶栏空间有限：用更短的标签，把“已用百分比”放到余额上方。
+  // Small 只保留核心信息：品牌、档位、余额、已用比例和续期日期。
   assert.equal(small.padding, 14);
   assert.ok(textIncludes(small, 'DeepSeek 余额'));
   assert.ok(textIncludes(small, '已用 25.5%'));
+  assert.ok(textIncludes(small, 'Pass Plus'));
+  assert.ok(textIncludes(small, '2/1续期'));
   assert.ok(!textIncludes(small, 'DeepSeek 等效剩余'));
+  assert.ok(!textIncludes(small, '首日可用'));
+  assert.ok(!textIncludes(small, '总额 '));
 
-  // Medium 保留完整标签，并用右侧独立百分比磁贴建立主次层级。
+  // Medium 保留完整标签、已用比例和首日窗口，省掉重复的总卡片。
   assert.ok(textIncludes(medium, 'DeepSeek 等效剩余额度'));
-  assert.ok(allNodes(medium).some((node) => node.type === 'text' && node.text === '25.5%'));
-  assert.ok(allNodes(medium).some((node) => node.type === 'text' && node.text === '已用'));
+  assert.ok(textIncludes(medium, '已用 25.5%'));
+  assert.ok(textIncludes(medium, '首日可用 $5.00'));
+  assert.equal(medium.padding, 14);
 
-  // Large 的主视觉卡片、两张指标卡和首日窗口卡都使用圆角表面。
-  const heroPanel = large.children[1];
-  assert.equal(heroPanel.type, 'stack');
-  assert.ok(heroPanel.padding);
-  assert.ok(heroPanel.borderRadius >= 16);
-  assert.equal(heroPanel.borderWidth, 1);
-  assert.ok(heroPanel.children.some((node) => node.type === 'stack'));
-
-  const stats = large.children[3];
-  assert.equal(stats.type, 'stack');
-  assert.equal(stats.children.length, 2);
-  assert.ok(stats.children.every((node) => node.type === 'stack' && node.flex === 1 && node.borderRadius >= 12));
-
+  // Large 用单块首日面板收尾；不再嵌套旧版主视觉/指标卡，避免真机错位。
+  assert.equal(large.padding, 18);
   const firstDayCard = large.children.find(
-    (node) => node.type === 'stack' && collectText(node).includes('首日额度开放中'),
+    (node) => node.type === 'stack' && node.direction === 'column' && textIncludes(node, '首日额度'),
   );
   assert.ok(firstDayCard);
   assert.ok(firstDayCard.padding);
   assert.equal(firstDayCard.borderWidth, 1);
   assert.ok(firstDayCard.borderRadius >= 14);
+  assert.equal(
+    firstDayCard.children.filter((node) => node.type === 'stack' && node.direction === 'column').length,
+    0,
+  );
+  assert.ok(allNodes(large).some((node) => node.type === 'text' && node.text === '按 DeepSeek 峰时价折算'));
 });
 
 test('renders carryover total with an approximation marker', () => {
@@ -790,7 +826,6 @@ test('renders exhausted and unpaid states with warning copy', () => {
   );
   validateWidget(smallUnpaid);
   assert.ok(textIncludes(smallUnpaid, 'Pass 已暂停'));
-  assert.ok(textIncludes(smallUnpaid, '已停用'));
   assert.ok(textIncludes(smallUnpaid, '续费未支付'));
   assert.ok(!textIncludes(smallUnpaid, '已用 7%'));
 });
@@ -898,7 +933,7 @@ test('renders error and notice widgets for every family', () => {
       validateWidget(rendered);
       if (family === 'systemSmall' || family === 'systemMedium') {
         assert.ok(textIncludes(rendered, error.title));
-        assert.ok(textIncludes(rendered, 'RouterPlus Pass'));
+        assert.ok(textIncludes(rendered, 'RouterPlus'));
       }
     }
     const renderedNotice = renderNotice(family, notice);

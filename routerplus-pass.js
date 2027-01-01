@@ -42,13 +42,14 @@ const COLORS = {
 };
 
 /**
- * RouterPlus 控制台 favicon（https://app.routerplus.com/favicon.svg，2027-01-02 抓取）。
- * Egern 的 image.src 不支持远程 http(s) 地址，只支持 SF Symbol 和 data URI，
- * 因此把官方 SVG 原样以 Base64 内嵌，保证线上小组件离线也能显示同一枚 Logo。
- * 源文件见 assets/routerplus-favicon.svg。
+ * RouterPlus 控制台官方 favicon（https://app.routerplus.com/favicon.svg，2027-01-02 抓取）。
+ * Egern 的 image.src 不支持远程 http(s) 地址，只支持 SF Symbol 和 data URI。
+ * 真机验证发现 Egern 对非零原点 viewBox 的 SVG 会错误裁切，因此这里内嵌由
+ * assets/routerplus-favicon.svg（已规范化为 0 0 32 32）栅格化得到的 192px PNG，
+ * 避免不同 SVG 渲染器对 viewBox 的处理差异。源文件与 PNG 都在 assets/。
  */
 const FAVICON_SRC =
-  'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgdmlld0JveD0iMjY1IDE0MCAzMiAzMiIgZmlsbD0ibm9uZSIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSJSb3V0ZXIrIj4KPHRpdGxlPlJvdXRlcis8L3RpdGxlPgo8IS0tIFNvdXJjZTogUm91dGVyKyBMYXVuY2ggQ3JlYXRpdmUgR1RNLCBGaWdtYSB1REZ5ZVFON2w1bVJESGtOd1FQRGtyLCBGYXZpY29uIGZyYW1lIDE5NDoxNDU4ICgzMnB4IHZhcmlhbnQpLiAtLT4KPHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyNjUgMTQwKSIgZmlsbD0iIzMxNUNEQSIgLz4KPHBhdGggZmlsbC1ydWxlPSJldmVub2RkIiBjbGlwLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik0yODUuNTM3IDE1NS41MjdDMjgzLjMyMiAxNTUuNTI3IDI4MS41MjcgMTUzLjczMSAyODEuNTI3IDE1MS41MTZMMjgxLjUyNyAxNDZMMjgwLjUyNCAxNDZMMjgwLjUyNCAxNTEuNTE2QzI4MC41MjQgMTUzLjczMSAyNzguNzI4IDE1NS41MjcgMjc2LjUxMyAxNTUuNTI3TDI3MSAxNTUuNTI3TDI3MSAxNTYuNTI5TDI3Ni41MTMgMTU2LjUyOUMyNzguNzI4IDE1Ni41MjkgMjgwLjUyNCAxNTguMzI1IDI4MC41MjQgMTYwLjU0TDI4MC41MjQgMTY2LjA1M0wyODEuNTI3IDE2Ni4wNTNMMjgxLjUyNyAxNjAuNTRDMjgxLjUyNyAxNTguMzI1IDI4My4zMjIgMTU2LjUyOSAyODUuNTM3IDE1Ni41MjlMMjkxLjA1MyAxNTYuNTI5VjE1NS41MjdMMjg1LjUzNyAxNTUuNTI3WiIgZmlsbD0id2hpdGUiIC8+CjxwYXRoIGQ9Ik0yNzguNjQ5IDE1OC43MTVDMjc5LjA0MyAxNTkuMTc2IDI3OS4yODggMTU5Ljc2NCAyNzkuMzE3IDE2MC40MUwyNzYuNTI0IDE2NS4yNUwyNzUuMjg5IDE2NC41MzdMMjc4LjY0OSAxNTguNzE1Wk0yOTAuMjQ5IDE2MC41MjlMMjg5LjUzNiAxNjEuNzY1TDI4My43MTQgMTU4LjQwM0MyODQuMDg4IDE1OC4wODMgMjg0LjU0NyAxNTcuODYyIDI4NS4wNTIgMTU3Ljc3NEwyODkuOTYgMTYwLjYwN0wyODUuMDUzIDE1Ny43NzRDMjg1LjE3IDE1Ny43NTQgMjg1LjI4OSAxNTcuNzQgMjg1LjQxIDE1Ny43MzVMMjkwLjI0OSAxNjAuNTI5Wk0yODEuODY5IDE1My4xMzhDMjgyLjA1NSAxNTMuNTU3IDI4Mi4zMSAxNTMuOTM3IDI4Mi42MiAxNTQuMjY2TDI4MS43MSAxNTUuODQ0TDI4My42ODQgMTU2Ljk4NEMyODMuMjkgMTU3LjE5IDI4Mi45MzQgMTU3LjQ1OSAyODIuNjMxIDE1Ny43NzhMMjgxLjI4NiAxNTcuMDAxTDI4MC4xODEgMTU4LjkxNkMyNzkuOTY1IDE1OC40MjkgMjc5LjY1NSAxNTcuOTk0IDI3OS4yNzQgMTU3LjYzMkwyODAuMDUxIDE1Ni4yODlMMjc4LjEzNyAxNTUuMTgzQzI3OC42MjQgMTU0Ljk2NyAyNzkuMDU5IDE1NC42NTggMjc5LjQyMSAxNTQuMjc3TDI4MC43NjUgMTU1LjA1M0wyODEuODY5IDE1My4xMzhaTTI4Mi42MjEgMTU0LjI2N0MyODIuNjcxIDE1NC4zMiAyODIuNzIyIDE1NC4zNzEgMjgyLjc3NCAxNTQuNDIxTDI4MS45OTkgMTU1Ljc2NkwyODMuOTE1IDE1Ni44NzNDMjgzLjgzNyAxNTYuOTA3IDI4My43NiAxNTYuOTQ0IDI4My42ODUgMTU2Ljk4NEwyODEuNzExIDE1NS44NDRMMjgyLjYyMSAxNTQuMjY3Wk0yNzguMzM4IDE1My42NTJDMjc3Ljg3NyAxNTQuMDQ2IDI3Ny4yODkgMTU0LjI5MiAyNzYuNjQzIDE1NC4zMjFMMjcxLjgwMyAxNTEuNTI3TDI3Mi41MTYgMTUwLjI5MUwyNzguMzM4IDE1My42NTJaTTI4Ni43NjMgMTQ3LjUxNkwyODMuMzk5IDE1My4zMzlDMjgzLjM1IDE1My4yODIgMjgzLjMwNCAxNTMuMjIxIDI4My4yNiAxNTMuMTZMMjg2LjQ3NCAxNDcuNTk0TDI4Ni40NzMgMTQ3LjU5M0wyODMuMjYgMTUzLjE1OUMyODIuOTQ5IDE1Mi43MjggMjgyLjc1OCAxNTIuMjA4IDI4Mi43MzIgMTUxLjY0M0wyODUuNTI3IDE0Ni44MDNMMjg2Ljc2MyAxNDcuNTE2WiIgZmlsbD0id2hpdGUiIC8+CjxwYXRoIGQ9Ik0yOTEuMTk1IDE1Ni42NzFMMjg1LjUzOCAxNTYuNjcxQzI4My40MDEgMTU2LjY3MSAyODEuNjY4IDE1OC40MDMgMjgxLjY2OCAxNjAuNTRMMjgxLjY2OCAxNjYuMTk0TDI4MC4zODMgMTY2LjE5NEwyODAuMzgzIDE2MC41NEMyODAuMzgzIDE1OC40MDMgMjc4LjY1MSAxNTYuNjcxIDI3Ni41MTQgMTU2LjY3MUwyNzAuODU5IDE1Ni42NzFMMjcwLjg1OSAxNTUuMzg2TDI3Ni41MTQgMTU1LjM4NkMyNzguNjUxIDE1NS4zODYgMjgwLjM4MyAxNTMuNjUzIDI4MC4zODMgMTUxLjUxN0wyODAuMzgzIDE0NS44NThMMjgxLjY2OCAxNDUuODU4TDI4MS42NjggMTUxLjUxN0MyODEuNjY5IDE1My42NTMgMjgzLjQwMSAxNTUuMzg2IDI4NS41MzggMTU1LjM4NkwyOTEuMTk1IDE1NS4zODZMMjkxLjE5NSAxNTYuNjcxWiIgZmlsbD0id2hpdGUiIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMC4yODIyODMiIC8+Cjwvc3ZnPgo=';
+  'data:image/png;base64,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';
 
 /**
  * 档位额度的公开口径：
@@ -1085,15 +1086,6 @@ function row(children, options = {}) {
   };
 }
 
-function column(children, options = {}) {
-  return {
-    type: 'stack',
-    direction: 'column',
-    ...options,
-    children,
-  };
-}
-
 function spacer(length) {
   return length == null ? { type: 'spacer' } : { type: 'spacer', length };
 }
@@ -1123,38 +1115,27 @@ function brandHeader(plan, family, snapshot, meta, now) {
   const large = family === 'systemLarge' || family === 'systemExtraLarge';
 
   if (small) {
-    const subtitle = plan.key === 'unknown' ? 'Pass · 待识别' : plan.badge;
     return row(
       [
-        faviconNode(30, { borderRadius: 8 }),
-        column(
-          [
-            textNode('RouterPlus', 13.5, 'bold', COLORS.white, { minScale: 0.85 }),
-            textNode(subtitle, 10.5, 'semibold', plan.accent, { minScale: 0.8 }),
-          ],
-          { alignItems: 'start', gap: 0, flex: 1 },
-        ),
-        ...(meta.stale ? [imageNode('wifi.slash', COLORS.warning, 13)] : []),
+        faviconNode(24, { borderRadius: 6 }),
+        textNode('RouterPlus', 12, 'bold', COLORS.white, { minScale: 0.85 }),
       ],
-      { gap: 8 },
+      { gap: 3 },
     );
   }
 
   return row(
     [
-      faviconNode(large ? 34 : 30, { borderRadius: large ? 10 : 8 }),
-      column(
-        [
-          textNode('RouterPlus', large ? 17 : 15, 'bold', COLORS.white, { minScale: 0.85 }),
-          textNode(freshnessText(snapshot, meta, now), large ? 11 : 10.5, 'medium', meta.stale ? COLORS.warning : COLORS.tertiary, {
-            minScale: 0.8,
-          }),
-        ],
-        { alignItems: 'start', gap: 0, flex: 1 },
-      ),
+      faviconNode(large ? 32 : 26, { borderRadius: large ? 9 : 7 }),
+      textNode('RouterPlus', large ? 17 : 16, 'bold', COLORS.white, { minScale: 0.9 }),
+      spacer(),
+      textNode(freshnessText(snapshot, meta, now), 10.5, 'medium', meta.stale ? COLORS.warning : COLORS.tertiary, {
+        maxLines: 1,
+        minScale: 0.8,
+      }),
       chipNode(plan),
     ],
-    { gap: 8 },
+    { gap: large ? 8 : 6 },
   );
 }
 
@@ -1212,6 +1193,14 @@ function resetText(snapshot, now) {
   if (snapshot.cycleResetMs != null && Number.isFinite(Number(snapshot.cycleResetMs))) {
     const label = formatDate(Number(snapshot.cycleResetMs), now);
     return label ? `${label}续期` : '';
+  }
+  return '';
+}
+
+function resetCompactText(snapshot) {
+  if (snapshot.cycleResetMs != null && Number.isFinite(Number(snapshot.cycleResetMs))) {
+    const date = new Date(Number(snapshot.cycleResetMs));
+    if (Number.isFinite(date.getTime())) return `${date.getMonth() + 1}/${date.getDate()}续期`;
   }
   return '';
 }
@@ -1304,59 +1293,38 @@ function renderSnapshot(family, snapshot, meta = {}) {
   return renderMedium(state, snapshot, meta, now);
 }
 
+function usageStatusText(state) {
+  if (state.unpaid) return '已停用';
+  return `已用 ${formatPercent(state.usedPercent)}`;
+}
+
 function renderSmall(state, snapshot, meta, now) {
   const { plan } = state;
-  const statusText = meta.stale
-    ? `缓存 ${formatClock(snapshot.fetchedAt || now)}`
-    : state.unpaid
-      ? '已停用'
-      : `已用 ${formatPercent(state.usedPercent)}`;
-  const hero = column(
-    [
-      row(
-        [
-          textNode(mainLabelText(state, true), 11, 'medium', COLORS.secondary, { minScale: 0.8 }),
-          spacer(),
-          textNode(statusText, 10, 'semibold', meta.stale ? COLORS.warning : COLORS.tertiary, {
-            minScale: 0.75,
-          }),
-        ],
-        { gap: 4 },
-      ),
-      textNode(state.remainingText, 34, 'bold', COLORS.white, { minScale: 0.5, maxLines: 1 }),
-    ],
-    { alignItems: 'start', gap: 2, flex: 1 },
-  );
-
-  let footerLeft;
+  let statusText;
+  let statusColor;
   if (state.unpaid) {
-    footerLeft = textNode('续费未支付', 10.5, 'semibold', COLORS.warning, { minScale: 0.75 });
+    statusText = '续费未支付';
+    statusColor = COLORS.warning;
   } else if (state.exhausted) {
-    footerLeft = textNode('额度已用尽', 10.5, 'semibold', COLORS.warning, { minScale: 0.75 });
-  } else if (state.firstDay) {
-    footerLeft = textNode(
-      `首日可用 ${formatAvailable(state.firstDay.remainingUsd, state.firstDay.exhausted)}`,
-      10.5,
-      'semibold',
-      state.firstDay.exhausted ? COLORS.warning : plan.accent,
-      { minScale: 0.75 },
-    );
-  } else if (plan.key === 'unknown' || !Number.isFinite(snapshot.entitlementUsd)) {
-    footerLeft = textNode('总额 --', 10.5, 'medium', COLORS.secondary, { minScale: 0.8 });
+    statusText = '额度已用尽';
+    statusColor = COLORS.warning;
+  } else if (meta.stale) {
+    statusText = `缓存 ${formatClock(snapshot.fetchedAt || now)}`;
+    statusColor = COLORS.warning;
   } else {
-    footerLeft = textNode(
-      `总额 ${totalValueText(plan, snapshot)}`,
-      10.5,
-      'medium',
-      COLORS.secondary,
-      { minScale: 0.75 },
-    );
+    statusText = `已用 ${formatPercent(state.usedPercent)}`;
+    statusColor = plan.accent;
   }
 
-  const footerChildren = [footerLeft];
-  if (state.reset) {
+  const footerChildren = [
+    textNode(statusText, 9.5, 'semibold', statusColor, { minScale: 0.8, maxLines: 1 }),
+  ];
+  const resetCompact = resetCompactText(snapshot);
+  if (resetCompact) {
     footerChildren.push(spacer());
-    footerChildren.push(textNode(state.reset, 10.5, 'medium', COLORS.secondary, { minScale: 0.75 }));
+    footerChildren.push(
+      textNode(resetCompact, 9.5, 'medium', COLORS.secondary, { minScale: 0.8 }),
+    );
   }
 
   return {
@@ -1368,210 +1336,161 @@ function renderSmall(state, snapshot, meta, now) {
     backgroundGradient: linearGradient(plan.background),
     children: [
       brandHeader(plan, 'systemSmall', snapshot, meta, now),
-      hero,
+      row(
+        [
+          textNode(mainLabelText(state, true), 10, 'medium', COLORS.secondary, { minScale: 0.85 }),
+          spacer(),
+          textNode(plan.badge, 9.5, 'bold', plan.accent, {
+            maxLines: 1,
+            minScale: 0.8,
+          }),
+        ],
+        { gap: 3 },
+      ),
+      textNode(state.remainingText, 32, 'bold', COLORS.white, { minScale: 0.6, maxLines: 1 }),
       progressBar(state.remainingPercent, plan.accent, 6),
-      row(footerChildren, { gap: 4 }),
+      row(footerChildren, { gap: 3 }),
     ],
   };
 }
 
 function footerRowMedium(state, snapshot) {
-  if (state.unpaid || state.exhausted) {
-    const children = [
-      textNode(
-        state.unpaid ? '续费未支付，额度已停用' : '额度已用尽',
-        11,
-        'semibold',
-        COLORS.warning,
-        { minScale: 0.8 },
-      ),
-    ];
-    if (state.reset) {
-      children.push(spacer());
-      children.push(textNode(state.reset, 11, 'medium', COLORS.secondary, { minScale: 0.8 }));
-    }
-    return row(children, { gap: 6 });
-  }
-
-  const children = [
-    textNode(totalCaption(state.plan, snapshot), 11, 'medium', COLORS.secondary, { minScale: 0.75 }),
-  ];
-  if (state.firstDay) {
-    children.push({ type: 'spacer', flex: 1 });
-    children.push(
-      textNode(
-        `首日可用 ${formatAvailable(state.firstDay.remainingUsd, state.firstDay.exhausted)}`,
-        11,
-        'semibold',
-        state.firstDay.exhausted ? COLORS.warning : state.plan.accent,
-        { minScale: 0.75 },
-      ),
+  let left;
+  if (state.unpaid) {
+    left = textNode('续费未支付，额度已停用', 11.5, 'semibold', COLORS.warning, { minScale: 0.8 });
+  } else if (state.exhausted) {
+    left = textNode('额度已用尽', 11.5, 'semibold', COLORS.warning, { minScale: 0.8 });
+  } else if (state.firstDay) {
+    left = textNode(
+      `首日可用 ${formatAvailable(state.firstDay.remainingUsd, state.firstDay.exhausted)}`,
+      11.5,
+      'semibold',
+      state.firstDay.exhausted ? COLORS.warning : state.plan.accent,
+      { minScale: 0.8 },
+    );
+  } else {
+    left = textNode(
+      totalCaption(state.plan, snapshot),
+      11.5,
+      'medium',
+      state.plan.key === 'unknown' ? COLORS.warning : COLORS.secondary,
+      { minScale: 0.8 },
     );
   }
+
+  const children = [left];
   if (state.reset) {
-    children.push({ type: 'spacer', flex: 1 });
-    children.push(textNode(state.reset, 11, 'medium', COLORS.secondary, { minScale: 0.8 }));
+    children.push(spacer());
+    children.push(textNode(state.reset, 11.5, 'medium', COLORS.secondary, { minScale: 0.8 }));
   }
   return row(children, { gap: 6 });
 }
 
-function usageTile(state, large) {
-  const warning = state.unpaid || state.exhausted;
-  const accent = warning ? COLORS.warning : state.plan.accent;
-  const accentSoft = warning ? COLORS.warningSoft : state.plan.accentSoft;
-  const label = state.unpaid ? '已停用' : state.exhausted ? '已用尽' : '已用';
-
-  return column(
-    [
-      textNode(formatPercent(state.usedPercent), large ? 22 : 21, 'bold', accent, { minScale: 0.72 }),
-      textNode(label, large ? 11 : 10.5, 'semibold', COLORS.secondary, { maxLines: 1 }),
-    ],
-    {
-      alignItems: 'center',
-      gap: 1,
-      padding: large ? [8, 11, 8, 11] : [7, 10, 7, 10],
-      backgroundColor: accentSoft,
-      borderWidth: 1,
-      borderColor: COLORS.surfaceBorder,
-      borderRadius: large ? 16 : 14,
-    },
-  );
-}
-
 function renderMedium(state, snapshot, meta, now) {
   const { plan } = state;
-  const hero = row(
-    [
-      column(
-        [
-          textNode(mainLabelText(state, false), 12, 'medium', COLORS.secondary, { minScale: 0.82 }),
-          textNode(state.remainingText, 40, 'bold', COLORS.white, { minScale: 0.55, maxLines: 1 }),
-        ],
-        { alignItems: 'start', gap: 1, flex: 1 },
-      ),
-      usageTile(state, false),
-    ],
-    { gap: 11 },
-  );
+  const warning = state.unpaid || state.exhausted;
 
   return {
     type: 'widget',
     url: CONSOLE_URL,
     refreshAfter: meta.refreshAfter,
     padding: 14,
-    gap: 6,
+    gap: 7,
     backgroundGradient: linearGradient(plan.background),
     children: [
       brandHeader(plan, 'systemMedium', snapshot, meta, now),
-      hero,
+      row(
+        [
+          textNode(mainLabelText(state, false), 12, 'medium', COLORS.secondary, { minScale: 0.85 }),
+          spacer(),
+          textNode(usageStatusText(state), 11.5, 'semibold', warning ? COLORS.warning : plan.accent, {
+            minScale: 0.8,
+          }),
+        ],
+        { gap: 5 },
+      ),
+      textNode(state.remainingText, 40, 'bold', COLORS.white, { minScale: 0.65, maxLines: 1 }),
       progressBar(state.remainingPercent, plan.accent, 7),
       footerRowMedium(state, snapshot),
     ],
   };
 }
 
-function metricCard(label, value) {
-  return column(
-    [
-      textNode(label, 10.5, 'medium', COLORS.secondary, { maxLines: 1, minScale: 0.8 }),
-      textNode(value, 16, 'semibold', COLORS.white, { maxLines: 1, minScale: 0.7 }),
-    ],
-    {
-      alignItems: 'start',
-      gap: 2,
-      flex: 1,
-      padding: [10, 12, 10, 12],
-      backgroundColor: COLORS.surface,
-      borderWidth: 1,
-      borderColor: COLORS.surfaceBorder,
-      borderRadius: 14,
-    },
-  );
-}
-
-function firstDayCard(state, now) {
+function firstDayPanel(state, now) {
   const fd = state.firstDay;
   if (!fd) return null;
   const accent = fd.exhausted ? COLORS.warning : state.plan.accent;
   const accentSoft = fd.exhausted ? COLORS.warningSoft : state.plan.accentSoft;
   const resetLabel = fd.resetAtMs ? `24 小时窗口 · 于 ${formatDateTime(fd.resetAtMs, now)} 重置` : '24 小时首日窗口';
 
-  return column(
-    [
-      row(
-        [
-          imageNode('clock.fill', accent, 12),
-          textNode('首日额度开放中', 12, 'semibold', accent, { minScale: 0.85 }),
-          spacer(),
-          textNode(`还可 ${formatAvailable(fd.remainingUsd, fd.exhausted)}`, 14, 'bold', accent, { minScale: 0.8 }),
-        ],
-        { gap: 5 },
-      ),
+  return {
+    type: 'stack',
+    direction: 'column',
+    alignItems: 'start',
+    gap: 7,
+    padding: [12, 14, 12, 14],
+    backgroundColor: accentSoft,
+    borderWidth: 1,
+    borderColor: COLORS.surfaceBorder,
+    borderRadius: 16,
+    children: [
+      textNode(`首日额度 · 还可 ${formatAvailable(fd.remainingUsd, fd.exhausted)}`, 12.5, 'semibold', accent, {
+        minScale: 0.85,
+        maxLines: 1,
+      }),
       progressBar(fd.remainingPercent, accent, 5),
       textNode(resetLabel, 10.5, 'medium', COLORS.secondary, { minScale: 0.85 }),
     ],
-    {
-      alignItems: 'start',
-      gap: 5,
-      padding: [10, 12, 10, 12],
-      backgroundColor: accentSoft,
-      borderWidth: 1,
-      borderColor: COLORS.surfaceBorder,
-      borderRadius: 16,
-    },
-  );
+  };
+}
+
+function largeTotalText(plan, snapshot) {
+  if (!plan || plan.key === 'unknown' || !Number.isFinite(snapshot.entitlementUsd)) return '本月总额 --';
+  if (snapshot.isCarryover) return `本月总额 · 含结转  ${totalValueText(plan, snapshot)}`;
+  return `本月总额 ${totalValueText(plan, snapshot)}`;
 }
 
 function renderLarge(state, snapshot, meta, now) {
   const { plan } = state;
-  const heroPanel = row(
-    [
-      column(
-        [
-          textNode(mainLabelText(state, false), 12.5, 'medium', COLORS.secondary, { minScale: 0.85 }),
-          textNode(state.remainingText, 45, 'bold', COLORS.white, { minScale: 0.5, maxLines: 1 }),
-        ],
-        { alignItems: 'start', gap: 2, flex: 1 },
-      ),
-      usageTile(state, true),
-    ],
-    {
-      gap: 12,
-      padding: [12, 14, 12, 14],
-      backgroundColor: COLORS.surface,
-      borderWidth: 1,
-      borderColor: COLORS.surfaceBorder,
-      borderRadius: 18,
-    },
-  );
-
-  const totalLabel = snapshot.isCarryover ? '本月总额 · 含结转' : '本月总额';
-  const stats = row(
-    [
-      metricCard(totalLabel, totalValueText(plan, snapshot)),
-      metricCard('下次续期', state.reset ? state.reset.replace(/续期$/, '') : '--'),
-    ],
-    { alignItems: 'start', gap: 10 },
-  );
-
+  const warning = state.unpaid || state.exhausted;
   const children = [
     brandHeader(plan, 'systemLarge', snapshot, meta, now),
-    heroPanel,
+    row(
+      [
+        textNode(mainLabelText(state, false), 12.5, 'medium', COLORS.secondary, { minScale: 0.85 }),
+        spacer(),
+        textNode(usageStatusText(state), 11.5, 'semibold', warning ? COLORS.warning : plan.accent, {
+          minScale: 0.8,
+        }),
+      ],
+      { gap: 6 },
+    ),
+    textNode(state.remainingText, 50, 'bold', COLORS.white, { minScale: 0.6, maxLines: 1 }),
     progressBar(state.remainingPercent, plan.accent, 8),
-    stats,
+    row(
+      [
+        textNode(largeTotalText(plan, snapshot), 12, 'medium', plan.key === 'unknown' ? COLORS.warning : COLORS.secondary, {
+          minScale: 0.8,
+          maxLines: 1,
+        }),
+        spacer(),
+        textNode(state.reset || '续期 --', 12, 'medium', COLORS.secondary, { minScale: 0.8 }),
+      ],
+      { gap: 6 },
+    ),
   ];
 
-  const card = firstDayCard(state, now);
-  if (card) children.push(card);
+  const panel = firstDayPanel(state, now);
+  if (panel) children.push(panel);
 
   children.push({ type: 'spacer', flex: 1 });
 
   const footerLeft =
     plan.key === 'unknown'
-      ? '在 Env 设置 PASS_TIER=pass / plus / max 可指定档位'
+      ? '可设 PASS_TIER 指定档位'
       : snapshot.accountLabel
         ? `账户 · ${truncate(snapshot.accountLabel, 30)}`
-        : '额度单位 · DeepSeek 等效美元';
+        : 'DeepSeek 等效额度';
   children.push(
     row(
       [
@@ -1735,27 +1654,17 @@ function renderNotice(family, notice) {
   const symbol = notice.symbol || 'exclamationmark.triangle.fill';
   const medium = !small && !large;
   const accent = COLORS.warning;
-  const markSize = large ? 34 : 30;
+  const markSize = large ? 32 : 26;
 
   const children = [
     row(
       [
-        faviconNode(markSize, { borderRadius: large ? 10 : 8 }),
-        column(
-          [
-            textNode('RouterPlus Pass', small ? 13 : large ? 17 : 15, 'bold', COLORS.white, { minScale: 0.8 }),
-            textNode('需要处理', 10.5, 'semibold', accent, { maxLines: 1 }),
-          ],
-          { alignItems: 'start', gap: 0, flex: 1 },
-        ),
-        ...(small
-          ? []
-          : [
-              spacer(),
-              imageNode(symbol, accent, 17),
-            ]),
+        faviconNode(markSize, { borderRadius: large ? 9 : 7 }),
+        textNode('RouterPlus', small ? 12.5 : large ? 17 : 16, 'bold', COLORS.white, { minScale: 0.9 }),
+        spacer(),
+        imageNode(symbol, accent, small ? 15 : 18),
       ],
-      { gap: 8 },
+      { gap: large ? 8 : 6 },
     ),
     textNode(notice.title, small ? 22 : large ? 27 : 25, 'bold', COLORS.white, {
       maxLines: 2,
@@ -1779,8 +1688,8 @@ function renderNotice(family, notice) {
     type: 'widget',
     url: CONSOLE_URL,
     refreshAfter: notice.refreshAfter,
-    padding: small ? 15 : medium ? 18 : 20,
-    gap: small ? 7 : large ? 10 : 8,
+    padding: small ? 15 : medium ? 16 : 18,
+    gap: small ? 8 : large ? 10 : 9,
     backgroundGradient: ERROR_BACKGROUND,
     children,
   };
