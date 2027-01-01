@@ -1,0 +1,43 @@
+# Egern 模块模板：RouterPlus Pass 额度
+#
+# 使用前把下面 script_url 改成 routerplus-pass.js 的可访问地址：
+#   - 远程：托管到 GitHub 后的 raw 链接
+#   - 本地：iPhone 上该脚本文件的绝对路径
+# 然后把本文件加入 Egern 的「工具 → 模块」，并在模块设置里填写 API Key。
+
+name: "RouterPlus Pass 额度"
+description: "自动识别 RouterPlus Pass 档位，显示 DeepSeek 等效剩余额度、总额、已用比例和续期时间。"
+author: "RouterPlus 插件"
+icon: "bolt.fill"
+
+env_schema:
+  ROUTERPLUS_API_KEY:
+    name: "RouterPlus API Key"
+    description: "tm_vk_ 开头的 API Key；不是 tm_mk_ 开头的管理 Key"
+  PASS_TIER:
+    name: "Pass 档位"
+    description: "保持 auto 即可；仅在自动识别失败时手动指定"
+    default_value: "auto"
+    options:
+      - "auto"
+      - "pass"
+      - "plus"
+      - "max"
+  REFRESH_MINUTES:
+    name: "刷新间隔（分钟）"
+    description: "正常状态下的刷新间隔，范围 5–240"
+    default_value: "15"
+  TIMEOUT_MS:
+    name: "请求超时（毫秒）"
+    description: "范围 3000–30000"
+    default_value: "12000"
+
+scriptings:
+  - generic:
+      name: "routerplus-pass"
+      script_url: "https://raw.githubusercontent.com/usxs/routerplus-pass-egern/main/routerplus-pass.js"
+      timeout: 20
+
+widgets:
+  - name: "RouterPlus Pass"
+    script_name: "routerplus-pass"

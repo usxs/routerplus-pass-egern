@@ -1,0 +1,10 @@
+{
+  "name": "routerplus-pass-egern-widget",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Egern widget for RouterPlus Pass quota, auto-detecting the Pass tier and showing the equivalent DeepSeek allowance.",
+  "scripts": {
+    "test": "TZ=Asia/Shanghai node --test"
+  }
+}
