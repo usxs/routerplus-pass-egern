@@ -79,9 +79,12 @@ ROUTERPLUS_API_KEY = tm_vk_你的APIKey
 
 - 模块 YAML：`https://raw.githubusercontent.com/usxs/routerplus-pass-egern/main/routerplus-pass.module.yaml`
 - 小组件脚本：`https://raw.githubusercontent.com/usxs/routerplus-pass-egern/main/routerplus-pass.js`
+- 模块列表图标：`https://raw.githubusercontent.com/usxs/routerplus-pass-egern/main/assets/routerplus-favicon.png`
 - GitHub 仓库：<https://github.com/usxs/routerplus-pass-egern>
 
 > 模块的远程地址必须公开可访问；如果 GitHub 仓库改为私有，iPhone 上的 Egern 将无法直接拉取模块或脚本。也可以把本仓库中的 `routerplus-pass.module.yaml` 下载到 iPhone 本地后以本地模块方式导入。
+>
+> 已经导入过的模块需要手动刷新/更新一次模块，Egern 才会重新读取模板里的 `icon`；如果用的是本地拷贝的 YAML，也需要替换成最新文件。
 
 ## 配置项
 

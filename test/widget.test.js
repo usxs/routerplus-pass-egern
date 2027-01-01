@@ -774,6 +774,17 @@ test('embeds the official RouterPlus favicon instead of hotlinking it', () => {
   assert.ok(allNodes(notice).some((node) => node.type === 'image' && node.src === FAVICON_SRC));
 });
 
+test('module template uses the RouterPlus favicon for the Egern module list', () => {
+  const moduleYaml = readFileSync(new URL('../routerplus-pass.module.yaml', import.meta.url), 'utf8');
+  const icon = moduleYaml.match(/^icon:\s*"([^"]+)"\s*$/m);
+  assert.ok(icon, 'module YAML should declare a list icon');
+  assert.equal(
+    icon[1],
+    'https://raw.githubusercontent.com/usxs/routerplus-pass-egern/main/assets/routerplus-favicon.png',
+  );
+  assert.ok(!moduleYaml.includes('bolt.fill'), 'module list should not fall back to the generic bolt symbol');
+});
+
 test('uses a responsive visual hierarchy across widget sizes', () => {
   const snapshot = snapshotFor();
   const meta = { now: NOW, refreshAfter: new Date(NOW + 900000).toISOString(), stale: false };

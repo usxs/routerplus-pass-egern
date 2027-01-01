@@ -8,7 +8,7 @@
 name: "RouterPlus Pass 额度"
 description: "自动识别 RouterPlus Pass 档位，显示 DeepSeek 等效剩余额度、总额、已用比例和续期时间。"
 author: "RouterPlus 插件"
-icon: "bolt.fill"
+icon: "https://raw.githubusercontent.com/usxs/routerplus-pass-egern/main/assets/routerplus-favicon.png"
 
 env_schema:
   ROUTERPLUS_API_KEY:
