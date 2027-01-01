@@ -698,6 +698,35 @@ test('renders small, medium and large widgets with valid Egern DSL', () => {
   assert.ok(allNodes(large).some((node) => node.type === 'spacer' && node.flex === 1));
 });
 
+test('spreads the small widget across the full height with elastic spacers', () => {
+  const snapshot = snapshotFor();
+  const meta = { now: NOW, refreshAfter: new Date(NOW + 900000).toISOString(), stale: false };
+  const small = renderSnapshot('systemSmall', snapshot, meta);
+
+  // 小号只有五块固定内容：品牌头、额度行、金额、进度条、页脚。
+  // 每两块之间插一个等权 flex spacer，Egern 会把剩余高度均分，形成
+  // “头顶、脚底、中间均匀铺开”，而不是把所有空白都堆在底部。
+  assert.equal(small.padding, 14);
+  assert.equal(small.gap, 0);
+  assert.equal(small.children.length, 9);
+  for (const index of [1, 3, 5, 7]) {
+    assert.deepEqual(small.children[index], { type: 'spacer', flex: 1 }, `small spacer ${index}`);
+  }
+  for (const index of [0, 2, 4, 6, 8]) {
+    assert.notEqual(small.children[index].type, 'spacer', `small content ${index}`);
+  }
+
+  assert.equal(small.children[0].type, 'stack', 'brand header stays at the top');
+  assert.equal(small.children[8].type, 'stack', 'status footer is a row pinned at the bottom');
+  assert.ok(collectText(small.children[2]).includes('DeepSeek 余额'));
+  assert.ok(collectText(small.children[2]).includes('Pass Plus'));
+  assert.equal(small.children[4].type, 'text');
+  assert.equal(small.children[4].text, '$194.00');
+  assert.equal(small.children[6].type, 'stack');
+  assert.ok(collectText(small.children[8]).includes('已用 25.5%'));
+  assert.ok(collectText(small.children[8]).includes('2/1续期'));
+});
+
 test('embeds the official RouterPlus favicon instead of hotlinking it', () => {
   const asset = readFileSync(new URL('../assets/routerplus-favicon.png', import.meta.url));
   const expected = `data:image/png;base64,${asset.toString('base64')}`;

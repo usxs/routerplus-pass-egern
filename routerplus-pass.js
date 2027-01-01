@@ -1332,10 +1332,11 @@ function renderSmall(state, snapshot, meta, now) {
     url: CONSOLE_URL,
     refreshAfter: meta.refreshAfter,
     padding: 14,
-    gap: 6,
+    gap: 0,
     backgroundGradient: linearGradient(plan.background),
     children: [
       brandHeader(plan, 'systemSmall', snapshot, meta, now),
+      { type: 'spacer', flex: 1 },
       row(
         [
           textNode(mainLabelText(state, true), 10, 'medium', COLORS.secondary, { minScale: 0.85 }),
@@ -1347,8 +1348,11 @@ function renderSmall(state, snapshot, meta, now) {
         ],
         { gap: 3 },
       ),
+      { type: 'spacer', flex: 1 },
       textNode(state.remainingText, 32, 'bold', COLORS.white, { minScale: 0.6, maxLines: 1 }),
+      { type: 'spacer', flex: 1 },
       progressBar(state.remainingPercent, plan.accent, 6),
+      { type: 'spacer', flex: 1 },
       row(footerChildren, { gap: 3 }),
     ],
   };
