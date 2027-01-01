@@ -32,12 +32,23 @@ const TIER_ORDER = ['pass', 'plus', 'max'];
 
 const COLORS = {
   white: '#FFFFFF',
-  secondary: '#FFFFFFB8',
-  tertiary: '#FFFFFF80',
-  divider: '#FFFFFF1F',
-  warning: '#FFBE78',
-  warningSoft: '#FFBE7826',
+  secondary: '#FFFFFFC4',
+  tertiary: '#FFFFFF8A',
+  divider: '#FFFFFF1A',
+  surface: '#FFFFFF0D',
+  surfaceBorder: '#FFFFFF1A',
+  warning: '#FFC27A',
+  warningSoft: '#FFC27A24',
 };
+
+/**
+ * RouterPlus 控制台 favicon（https://app.routerplus.com/favicon.svg，2027-01-02 抓取）。
+ * Egern 的 image.src 不支持远程 http(s) 地址，只支持 SF Symbol 和 data URI，
+ * 因此把官方 SVG 原样以 Base64 内嵌，保证线上小组件离线也能显示同一枚 Logo。
+ * 源文件见 assets/routerplus-favicon.svg。
+ */
+const FAVICON_SRC =
+  'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgdmlld0JveD0iMjY1IDE0MCAzMiAzMiIgZmlsbD0ibm9uZSIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSJSb3V0ZXIrIj4KPHRpdGxlPlJvdXRlcis8L3RpdGxlPgo8IS0tIFNvdXJjZTogUm91dGVyKyBMYXVuY2ggQ3JlYXRpdmUgR1RNLCBGaWdtYSB1REZ5ZVFON2w1bVJESGtOd1FQRGtyLCBGYXZpY29uIGZyYW1lIDE5NDoxNDU4ICgzMnB4IHZhcmlhbnQpLiAtLT4KPHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyNjUgMTQwKSIgZmlsbD0iIzMxNUNEQSIgLz4KPHBhdGggZmlsbC1ydWxlPSJldmVub2RkIiBjbGlwLXJ1bGU9ImV2ZW5vZGQiIGQ9Ik0yODUuNTM3IDE1NS41MjdDMjgzLjMyMiAxNTUuNTI3IDI4MS41MjcgMTUzLjczMSAyODEuNTI3IDE1MS41MTZMMjgxLjUyNyAxNDZMMjgwLjUyNCAxNDZMMjgwLjUyNCAxNTEuNTE2QzI4MC41MjQgMTUzLjczMSAyNzguNzI4IDE1NS41MjcgMjc2LjUxMyAxNTUuNTI3TDI3MSAxNTUuNTI3TDI3MSAxNTYuNTI5TDI3Ni41MTMgMTU2LjUyOUMyNzguNzI4IDE1Ni41MjkgMjgwLjUyNCAxNTguMzI1IDI4MC41MjQgMTYwLjU0TDI4MC41MjQgMTY2LjA1M0wyODEuNTI3IDE2Ni4wNTNMMjgxLjUyNyAxNjAuNTRDMjgxLjUyNyAxNTguMzI1IDI4My4zMjIgMTU2LjUyOSAyODUuNTM3IDE1Ni41MjlMMjkxLjA1MyAxNTYuNTI5VjE1NS41MjdMMjg1LjUzNyAxNTUuNTI3WiIgZmlsbD0id2hpdGUiIC8+CjxwYXRoIGQ9Ik0yNzguNjQ5IDE1OC43MTVDMjc5LjA0MyAxNTkuMTc2IDI3OS4yODggMTU5Ljc2NCAyNzkuMzE3IDE2MC40MUwyNzYuNTI0IDE2NS4yNUwyNzUuMjg5IDE2NC41MzdMMjc4LjY0OSAxNTguNzE1Wk0yOTAuMjQ5IDE2MC41MjlMMjg5LjUzNiAxNjEuNzY1TDI4My43MTQgMTU4LjQwM0MyODQuMDg4IDE1OC4wODMgMjg0LjU0NyAxNTcuODYyIDI4NS4wNTIgMTU3Ljc3NEwyODkuOTYgMTYwLjYwN0wyODUuMDUzIDE1Ny43NzRDMjg1LjE3IDE1Ny43NTQgMjg1LjI4OSAxNTcuNzQgMjg1LjQxIDE1Ny43MzVMMjkwLjI0OSAxNjAuNTI5Wk0yODEuODY5IDE1My4xMzhDMjgyLjA1NSAxNTMuNTU3IDI4Mi4zMSAxNTMuOTM3IDI4Mi42MiAxNTQuMjY2TDI4MS43MSAxNTUuODQ0TDI4My42ODQgMTU2Ljk4NEMyODMuMjkgMTU3LjE5IDI4Mi45MzQgMTU3LjQ1OSAyODIuNjMxIDE1Ny43NzhMMjgxLjI4NiAxNTcuMDAxTDI4MC4xODEgMTU4LjkxNkMyNzkuOTY1IDE1OC40MjkgMjc5LjY1NSAxNTcuOTk0IDI3OS4yNzQgMTU3LjYzMkwyODAuMDUxIDE1Ni4yODlMMjc4LjEzNyAxNTUuMTgzQzI3OC42MjQgMTU0Ljk2NyAyNzkuMDU5IDE1NC42NTggMjc5LjQyMSAxNTQuMjc3TDI4MC43NjUgMTU1LjA1M0wyODEuODY5IDE1My4xMzhaTTI4Mi42MjEgMTU0LjI2N0MyODIuNjcxIDE1NC4zMiAyODIuNzIyIDE1NC4zNzEgMjgyLjc3NCAxNTQuNDIxTDI4MS45OTkgMTU1Ljc2NkwyODMuOTE1IDE1Ni44NzNDMjgzLjgzNyAxNTYuOTA3IDI4My43NiAxNTYuOTQ0IDI4My42ODUgMTU2Ljk4NEwyODEuNzExIDE1NS44NDRMMjgyLjYyMSAxNTQuMjY3Wk0yNzguMzM4IDE1My42NTJDMjc3Ljg3NyAxNTQuMDQ2IDI3Ny4yODkgMTU0LjI5MiAyNzYuNjQzIDE1NC4zMjFMMjcxLjgwMyAxNTEuNTI3TDI3Mi41MTYgMTUwLjI5MUwyNzguMzM4IDE1My42NTJaTTI4Ni43NjMgMTQ3LjUxNkwyODMuMzk5IDE1My4zMzlDMjgzLjM1IDE1My4yODIgMjgzLjMwNCAxNTMuMjIxIDI4My4yNiAxNTMuMTZMMjg2LjQ3NCAxNDcuNTk0TDI4Ni40NzMgMTQ3LjU5M0wyODMuMjYgMTUzLjE1OUMyODIuOTQ5IDE1Mi43MjggMjgyLjc1OCAxNTIuMjA4IDI4Mi43MzIgMTUxLjY0M0wyODUuNTI3IDE0Ni44MDNMMjg2Ljc2MyAxNDcuNTE2WiIgZmlsbD0id2hpdGUiIC8+CjxwYXRoIGQ9Ik0yOTEuMTk1IDE1Ni42NzFMMjg1LjUzOCAxNTYuNjcxQzI4My40MDEgMTU2LjY3MSAyODEuNjY4IDE1OC40MDMgMjgxLjY2OCAxNjAuNTRMMjgxLjY2OCAxNjYuMTk0TDI4MC4zODMgMTY2LjE5NEwyODAuMzgzIDE2MC41NEMyODAuMzgzIDE1OC40MDMgMjc4LjY1MSAxNTYuNjcxIDI3Ni41MTQgMTU2LjY3MUwyNzAuODU5IDE1Ni42NzFMMjcwLjg1OSAxNTUuMzg2TDI3Ni41MTQgMTU1LjM4NkMyNzguNjUxIDE1NS4zODYgMjgwLjM4MyAxNTMuNjUzIDI4MC4zODMgMTUxLjUxN0wyODAuMzgzIDE0NS44NThMMjgxLjY2OCAxNDUuODU4TDI4MS42NjggMTUxLjUxN0MyODEuNjY5IDE1My42NTMgMjgzLjQwMSAxNTUuMzg2IDI4NS41MzggMTU1LjM4NkwyOTEuMTk1IDE1NS4zODZMMjkxLjE5NSAxNTYuNjcxWiIgZmlsbD0id2hpdGUiIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMC4yODIyODMiIC8+Cjwvc3ZnPgo=';
 
 /**
  * 档位额度的公开口径：
@@ -57,9 +68,9 @@ const PLANS = {
     baseUsd: 125,
     minUsd: 125,
     maxUsd: 125,
-    accent: '#77B7FF',
-    accentSoft: '#77B7FF26',
-    background: ['#08152E', '#133B70'],
+    accent: '#7DC4FF',
+    accentSoft: '#7DC4FF26',
+    background: ['#07111F', '#0C2545', '#123B66'],
   },
   plus: {
     key: 'plus',
@@ -69,9 +80,9 @@ const PLANS = {
     baseUsd: 260,
     minUsd: 260,
     maxUsd: 385,
-    accent: '#E3A6FF',
-    accentSoft: '#E3A6FF24',
-    background: ['#160F2B', '#3D2168'],
+    accent: '#D6B0FF',
+    accentSoft: '#D6B0FF24',
+    background: ['#100D20', '#1D183D', '#362861'],
   },
   max: {
     key: 'max',
@@ -83,7 +94,7 @@ const PLANS = {
     maxUsd: 1885,
     accent: '#FFD36E',
     accentSoft: '#FFD36E22',
-    background: ['#1D1408', '#4C3215'],
+    background: ['#181107', '#2C2010', '#4B3418'],
   },
   unknown: {
     key: 'unknown',
@@ -93,16 +104,16 @@ const PLANS = {
     baseUsd: null,
     minUsd: null,
     maxUsd: null,
-    accent: '#A9C4FF',
-    accentSoft: '#A9C4FF22',
-    background: ['#0A1730', '#1C3157'],
+    accent: '#A9C7FF',
+    accentSoft: '#A9C7FF22',
+    background: ['#081221', '#13253F', '#1F3A5C'],
   },
 };
 
 const ERROR_BACKGROUND = {
   type: 'linear',
-  colors: ['#141826', '#24304A'],
-  stops: [0, 1],
+  colors: ['#0B1120', '#192A46', '#263E63'],
+  stops: [0, 0.55, 1],
   startPoint: { x: 0, y: 0 },
   endPoint: { x: 1, y: 1 },
 };
@@ -1053,6 +1064,17 @@ function imageNode(symbol, color, size) {
   };
 }
 
+function faviconNode(size, options = {}) {
+  return {
+    type: 'image',
+    src: FAVICON_SRC,
+    width: size,
+    height: size,
+    resizeMode: 'contain',
+    borderRadius: options.borderRadius == null ? Math.round(size * 0.28) : options.borderRadius,
+  };
+}
+
 function row(children, options = {}) {
   return {
     type: 'stack',
@@ -1076,43 +1098,64 @@ function spacer(length) {
   return length == null ? { type: 'spacer' } : { type: 'spacer', length };
 }
 
-function chipNode(plan, family) {
-  const small = family === 'systemSmall';
-  const label = plan.key === 'unknown' ? (small ? '待识别' : '档位待识别') : small ? plan.shortBadge : plan.badge;
+function chipNode(plan) {
+  const label = plan.key === 'unknown' ? '档位待识别' : plan.badge;
   return {
     type: 'stack',
     direction: 'row',
     alignItems: 'center',
-    padding: [3, 7, 3, 7],
+    padding: [4, 9, 4, 9],
     backgroundColor: plan.accentSoft,
-    borderRadius: 8,
-    children: [textNode(label, small ? 10 : 10.5, 'bold', plan.accent, { maxLines: 1, minScale: 0.8 })],
+    borderWidth: 1,
+    borderColor: COLORS.surfaceBorder,
+    borderRadius: 10,
+    children: [textNode(label, 10.5, 'bold', plan.accent, { maxLines: 1, minScale: 0.8 })],
   };
 }
 
-function headerRow(plan, family, snapshot, meta, now) {
+function freshnessText(snapshot, meta, now) {
+  const clock = formatClock(meta.stale ? meta.staleAt || snapshot.fetchedAt || now : snapshot.fetchedAt || now);
+  return meta.stale ? `离线缓存 · ${clock}` : `更新于 ${clock}`;
+}
+
+function brandHeader(plan, family, snapshot, meta, now) {
   const small = family === 'systemSmall';
   const large = family === 'systemLarge' || family === 'systemExtraLarge';
-  const titleSize = small ? 13 : large ? 16 : 15;
-  const iconSize = small ? 14 : large ? 18 : 16;
-  const staleClock = formatClock(meta.staleAt || snapshot.fetchedAt || now);
-  const rightText = meta.stale ? `离线缓存 · ${staleClock}` : `更新于 ${formatClock(snapshot.fetchedAt || now)}`;
 
-  const children = [
-    imageNode('bolt.fill', plan.accent, iconSize),
-    textNode('RouterPlus', titleSize, 'bold', COLORS.white, { minScale: 0.85 }),
-    chipNode(plan, family),
-  ];
-  if (!small) {
-    children.push(spacer());
-    children.push(
-      textNode(rightText, 10.5, 'medium', meta.stale ? COLORS.warning : COLORS.tertiary, {
-        minScale: 0.8,
-      }),
+  if (small) {
+    const subtitle = plan.key === 'unknown' ? 'Pass · 待识别' : plan.badge;
+    return row(
+      [
+        faviconNode(30, { borderRadius: 8 }),
+        column(
+          [
+            textNode('RouterPlus', 13.5, 'bold', COLORS.white, { minScale: 0.85 }),
+            textNode(subtitle, 10.5, 'semibold', plan.accent, { minScale: 0.8 }),
+          ],
+          { alignItems: 'start', gap: 0, flex: 1 },
+        ),
+        ...(meta.stale ? [imageNode('wifi.slash', COLORS.warning, 13)] : []),
+      ],
+      { gap: 8 },
     );
   }
 
-  return row(children, { gap: small ? 5 : 7 });
+  return row(
+    [
+      faviconNode(large ? 34 : 30, { borderRadius: large ? 10 : 8 }),
+      column(
+        [
+          textNode('RouterPlus', large ? 17 : 15, 'bold', COLORS.white, { minScale: 0.85 }),
+          textNode(freshnessText(snapshot, meta, now), large ? 11 : 10.5, 'medium', meta.stale ? COLORS.warning : COLORS.tertiary, {
+            minScale: 0.8,
+          }),
+        ],
+        { alignItems: 'start', gap: 0, flex: 1 },
+      ),
+      chipNode(plan),
+    ],
+    { gap: 8 },
+  );
 }
 
 /**
@@ -1232,7 +1275,7 @@ function displayState(snapshot, plan, now) {
 
 function mainLabelText(state, small) {
   if (state.unpaid) return 'Pass 已暂停';
-  return small ? 'DeepSeek 等效剩余' : 'DeepSeek 等效剩余额度';
+  return small ? 'DeepSeek 余额' : 'DeepSeek 等效剩余额度';
 }
 
 function footerStatusText(state) {
@@ -1263,19 +1306,26 @@ function renderSnapshot(family, snapshot, meta = {}) {
 
 function renderSmall(state, snapshot, meta, now) {
   const { plan } = state;
-  const labelRow = row(
+  const statusText = meta.stale
+    ? `缓存 ${formatClock(snapshot.fetchedAt || now)}`
+    : state.unpaid
+      ? '已停用'
+      : `已用 ${formatPercent(state.usedPercent)}`;
+  const hero = column(
     [
-      textNode(mainLabelText(state, true), 11, 'medium', COLORS.secondary, { minScale: 0.8 }),
-      spacer(),
-      textNode(
-        meta.stale ? `缓存 ${formatClock(snapshot.fetchedAt || now)}` : `已用 ${formatPercent(state.usedPercent)}`,
-        10.5,
-        'medium',
-        meta.stale ? COLORS.warning : COLORS.secondary,
-        { minScale: 0.75 },
+      row(
+        [
+          textNode(mainLabelText(state, true), 11, 'medium', COLORS.secondary, { minScale: 0.8 }),
+          spacer(),
+          textNode(statusText, 10, 'semibold', meta.stale ? COLORS.warning : COLORS.tertiary, {
+            minScale: 0.75,
+          }),
+        ],
+        { gap: 4 },
       ),
+      textNode(state.remainingText, 34, 'bold', COLORS.white, { minScale: 0.5, maxLines: 1 }),
     ],
-    { gap: 4 },
+    { alignItems: 'start', gap: 2, flex: 1 },
   );
 
   let footerLeft;
@@ -1313,14 +1363,13 @@ function renderSmall(state, snapshot, meta, now) {
     type: 'widget',
     url: CONSOLE_URL,
     refreshAfter: meta.refreshAfter,
-    padding: 15,
-    gap: 5,
+    padding: 14,
+    gap: 6,
     backgroundGradient: linearGradient(plan.background),
     children: [
-      headerRow(plan, 'systemSmall', snapshot, meta, now),
-      labelRow,
-      textNode(state.remainingText, 33, 'bold', COLORS.white, { minScale: 0.55, maxLines: 1 }),
-      progressBar(state.remainingPercent, plan.accent, 7),
+      brandHeader(plan, 'systemSmall', snapshot, meta, now),
+      hero,
+      progressBar(state.remainingPercent, plan.accent, 6),
       row(footerChildren, { gap: 4 }),
     ],
   };
@@ -1366,52 +1415,77 @@ function footerRowMedium(state, snapshot) {
   return row(children, { gap: 6 });
 }
 
+function usageTile(state, large) {
+  const warning = state.unpaid || state.exhausted;
+  const accent = warning ? COLORS.warning : state.plan.accent;
+  const accentSoft = warning ? COLORS.warningSoft : state.plan.accentSoft;
+  const label = state.unpaid ? '已停用' : state.exhausted ? '已用尽' : '已用';
+
+  return column(
+    [
+      textNode(formatPercent(state.usedPercent), large ? 22 : 21, 'bold', accent, { minScale: 0.72 }),
+      textNode(label, large ? 11 : 10.5, 'semibold', COLORS.secondary, { maxLines: 1 }),
+    ],
+    {
+      alignItems: 'center',
+      gap: 1,
+      padding: large ? [8, 11, 8, 11] : [7, 10, 7, 10],
+      backgroundColor: accentSoft,
+      borderWidth: 1,
+      borderColor: COLORS.surfaceBorder,
+      borderRadius: large ? 16 : 14,
+    },
+  );
+}
+
 function renderMedium(state, snapshot, meta, now) {
   const { plan } = state;
-
   const hero = row(
     [
       column(
         [
-          textNode(mainLabelText(state, false), 12, 'medium', COLORS.secondary, { minScale: 0.85 }),
-          textNode(state.remainingText, 37, 'bold', COLORS.white, { minScale: 0.58, maxLines: 1 }),
+          textNode(mainLabelText(state, false), 12, 'medium', COLORS.secondary, { minScale: 0.82 }),
+          textNode(state.remainingText, 40, 'bold', COLORS.white, { minScale: 0.55, maxLines: 1 }),
         ],
         { alignItems: 'start', gap: 1, flex: 1 },
       ),
-      column(
-        [
-          textNode(formatPercent(state.usedPercent), 21, 'bold', plan.accent, { minScale: 0.75 }),
-          textNode('已用', 11, 'medium', COLORS.secondary, { maxLines: 1 }),
-        ],
-        { alignItems: 'end', gap: 1 },
-      ),
+      usageTile(state, false),
     ],
-    { gap: 10 },
+    { gap: 11 },
   );
 
   return {
     type: 'widget',
     url: CONSOLE_URL,
     refreshAfter: meta.refreshAfter,
-    padding: 16,
-    gap: 7,
+    padding: 14,
+    gap: 6,
     backgroundGradient: linearGradient(plan.background),
     children: [
-      headerRow(plan, 'systemMedium', snapshot, meta, now),
+      brandHeader(plan, 'systemMedium', snapshot, meta, now),
       hero,
-      progressBar(state.remainingPercent, plan.accent, 8),
+      progressBar(state.remainingPercent, plan.accent, 7),
       footerRowMedium(state, snapshot),
     ],
   };
 }
 
-function statColumn(label, value, options = {}) {
+function metricCard(label, value) {
   return column(
     [
       textNode(label, 10.5, 'medium', COLORS.secondary, { maxLines: 1, minScale: 0.8 }),
-      textNode(value, 14, 'semibold', options.color || COLORS.white, { maxLines: 1, minScale: 0.75 }),
+      textNode(value, 16, 'semibold', COLORS.white, { maxLines: 1, minScale: 0.7 }),
     ],
-    { alignItems: 'start', gap: 2, flex: 1 },
+    {
+      alignItems: 'start',
+      gap: 2,
+      flex: 1,
+      padding: [10, 12, 10, 12],
+      backgroundColor: COLORS.surface,
+      borderWidth: 1,
+      borderColor: COLORS.surfaceBorder,
+      borderRadius: 14,
+    },
   );
 }
 
@@ -1439,52 +1513,51 @@ function firstDayCard(state, now) {
     {
       alignItems: 'start',
       gap: 5,
-      padding: [9, 11, 9, 11],
+      padding: [10, 12, 10, 12],
       backgroundColor: accentSoft,
-      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: COLORS.surfaceBorder,
+      borderRadius: 16,
     },
   );
 }
 
 function renderLarge(state, snapshot, meta, now) {
   const { plan } = state;
-  const hero = row(
+  const heroPanel = row(
     [
       column(
         [
           textNode(mainLabelText(state, false), 12.5, 'medium', COLORS.secondary, { minScale: 0.85 }),
-          textNode(state.remainingText, 43, 'bold', COLORS.white, { minScale: 0.55, maxLines: 1 }),
+          textNode(state.remainingText, 45, 'bold', COLORS.white, { minScale: 0.5, maxLines: 1 }),
         ],
-        { alignItems: 'start', gap: 1, flex: 1 },
+        { alignItems: 'start', gap: 2, flex: 1 },
       ),
-      column(
-        [
-          textNode(formatPercent(state.usedPercent), 23, 'bold', plan.accent, { minScale: 0.75 }),
-          textNode('本月已用', 11, 'medium', COLORS.secondary, { maxLines: 1 }),
-        ],
-        { alignItems: 'end', gap: 1 },
-      ),
+      usageTile(state, true),
     ],
-    { gap: 10 },
+    {
+      gap: 12,
+      padding: [12, 14, 12, 14],
+      backgroundColor: COLORS.surface,
+      borderWidth: 1,
+      borderColor: COLORS.surfaceBorder,
+      borderRadius: 18,
+    },
   );
 
   const totalLabel = snapshot.isCarryover ? '本月总额 · 含结转' : '本月总额';
-  const planLabel =
-    plan.key === 'unknown' ? '待识别' : plan.longName.replace(/^RouterPlus\s+/, '');
   const stats = row(
     [
-      statColumn('档位', planLabel),
-      statColumn(totalLabel, totalValueText(plan, snapshot)),
-      statColumn('续期日期', state.reset ? state.reset.replace(/续期$/, '') : '--'),
+      metricCard(totalLabel, totalValueText(plan, snapshot)),
+      metricCard('下次续期', state.reset ? state.reset.replace(/续期$/, '') : '--'),
     ],
     { alignItems: 'start', gap: 10 },
   );
 
   const children = [
-    headerRow(plan, 'systemLarge', snapshot, meta, now),
-    hero,
+    brandHeader(plan, 'systemLarge', snapshot, meta, now),
+    heroPanel,
     progressBar(state.remainingPercent, plan.accent, 8),
-    { type: 'stack', height: 1, backgroundColor: COLORS.divider, children: [] },
     stats,
   ];
 
@@ -1518,7 +1591,7 @@ function renderLarge(state, snapshot, meta, now) {
     url: CONSOLE_URL,
     refreshAfter: meta.refreshAfter,
     padding: 18,
-    gap: 10,
+    gap: 9,
     backgroundGradient: linearGradient(plan.background),
     children,
   };
@@ -1662,20 +1735,27 @@ function renderNotice(family, notice) {
   const symbol = notice.symbol || 'exclamationmark.triangle.fill';
   const medium = !small && !large;
   const accent = COLORS.warning;
+  const markSize = large ? 34 : 30;
 
   const children = [
     row(
       [
-        imageNode(symbol, accent, small ? 14 : 17),
-        textNode('RouterPlus Pass', small ? 13 : large ? 16 : 15, 'bold', COLORS.white, { minScale: 0.85 }),
+        faviconNode(markSize, { borderRadius: large ? 10 : 8 }),
+        column(
+          [
+            textNode('RouterPlus Pass', small ? 13 : large ? 17 : 15, 'bold', COLORS.white, { minScale: 0.8 }),
+            textNode('需要处理', 10.5, 'semibold', accent, { maxLines: 1 }),
+          ],
+          { alignItems: 'start', gap: 0, flex: 1 },
+        ),
         ...(small
           ? []
           : [
               spacer(),
-              textNode('需要处理', 10.5, 'medium', accent, { minScale: 0.8 }),
+              imageNode(symbol, accent, 17),
             ]),
       ],
-      { gap: small ? 5 : 7 },
+      { gap: 8 },
     ),
     textNode(notice.title, small ? 22 : large ? 27 : 25, 'bold', COLORS.white, {
       maxLines: 2,
@@ -1699,7 +1779,7 @@ function renderNotice(family, notice) {
     type: 'widget',
     url: CONSOLE_URL,
     refreshAfter: notice.refreshAfter,
-    padding: small ? 15 : medium ? 18 : 22,
+    padding: small ? 15 : medium ? 18 : 20,
     gap: small ? 7 : large ? 10 : 8,
     backgroundGradient: ERROR_BACKGROUND,
     children,
@@ -1709,6 +1789,7 @@ function renderNotice(family, notice) {
 // 导出内部函数供 Node 测试使用；Egern 只会调用 default export。
 export {
   PLANS,
+  FAVICON_SRC,
   API_URL,
   STORE_KEY,
   normalizeFamily,

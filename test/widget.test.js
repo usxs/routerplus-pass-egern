@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 import widget, {
+  PLANS,
+  FAVICON_SRC,
   API_URL,
   STORE_KEY,
   normalizeFamily,
@@ -194,6 +197,7 @@ function validateWidget(root) {
     if (node.color !== undefined) assertColor(node.color, `${path}.color`);
     if (node.backgroundColor !== undefined) assertColor(node.backgroundColor, `${path}.backgroundColor`);
     if (node.borderColor !== undefined) assertColor(node.borderColor, `${path}.borderColor`);
+    if (node.borderWidth !== undefined) assert.ok(Number.isFinite(node.borderWidth) && node.borderWidth >= 0, `${path}.borderWidth`);
 
     if (node.backgroundGradient !== undefined) {
       const gradient = node.backgroundGradient;
@@ -227,9 +231,15 @@ function validateWidget(root) {
       if (node.textAlign !== undefined) assert.ok(['left', 'center', 'right'].includes(node.textAlign), `${path}.textAlign`);
     }
     if (node.type === 'image') {
-      assert.match(node.src, /^sf-symbol:[A-Za-z0-9.]+$/, `${path}.src`);
+      assert.equal(typeof node.src, 'string', `${path}.src`);
+      assert.ok(
+        /^sf-symbol:[A-Za-z0-9.]+$/.test(node.src) || /^data:image\/[a-z0-9.+-]+(?:;base64)?,/i.test(node.src),
+        `${path}.src`,
+      );
       assert.ok(Number.isFinite(node.width) && node.width > 0, `${path}.width`);
       assert.ok(Number.isFinite(node.height) && node.height > 0, `${path}.height`);
+      if (node.resizeMode !== undefined) assert.ok(['contain', 'cover'].includes(node.resizeMode), `${path}.resizeMode`);
+      if (node.borderRadius !== undefined) assert.ok(Number.isFinite(node.borderRadius) && node.borderRadius >= 0, `${path}.borderRadius`);
     }
     if (node.type === 'spacer' && node.length !== undefined) {
       assert.ok(Number.isFinite(node.length) && node.length >= 0, `${path}.length`);
@@ -629,12 +639,13 @@ test('renders small, medium and large widgets with valid Egern DSL', () => {
   assert.equal(small.refreshAfter, meta.refreshAfter);
   assert.equal(small.url, 'https://app.routerplus.com/console');
   assert.equal(small.backgroundGradient.type, 'linear');
-  assert.deepEqual(small.backgroundGradient.colors, ['#160F2B', '#3D2168']);
+  assert.deepEqual(small.backgroundGradient.colors, PLANS.plus.background);
+  assert.equal(small.backgroundGradient.stops.length, PLANS.plus.background.length);
 
   const smallTexts = collectText(small);
   assert.ok(smallTexts.includes('RouterPlus'));
-  assert.ok(smallTexts.includes('Plus'));
-  assert.ok(smallTexts.includes('DeepSeek 等效剩余'));
+  assert.ok(smallTexts.includes('Pass Plus'));
+  assert.ok(smallTexts.includes('DeepSeek 余额'));
   assert.ok(smallTexts.includes('$194.00'));
   assert.ok(smallTexts.includes('已用 25.5%'));
   assert.ok(smallTexts.includes('首日可用 $5.00'));
@@ -655,6 +666,86 @@ test('renders small, medium and large widgets with valid Egern DSL', () => {
   assert.ok(largeTexts.includes('账户 · tm_vk_***test'));
   assert.ok(largeTexts.some((text) => text.includes('2027年') || text.includes('1月2日')));
   assert.ok(allNodes(large).some((node) => node.type === 'spacer' && node.flex === 1));
+});
+
+test('embeds the official RouterPlus favicon instead of hotlinking it', () => {
+  const asset = readFileSync(new URL('../assets/routerplus-favicon.svg', import.meta.url));
+  const expected = `data:image/svg+xml;base64,${asset.toString('base64')}`;
+  assert.equal(FAVICON_SRC, expected);
+  assert.ok(FAVICON_SRC.length < 8192);
+
+  const snapshot = snapshotFor();
+  const meta = { now: NOW, refreshAfter: new Date(NOW + 900000).toISOString(), stale: false };
+  for (const family of ['systemSmall', 'systemMedium', 'systemLarge', 'systemExtraLarge']) {
+    const rendered = renderSnapshot(family, snapshot, meta);
+    validateWidget(rendered);
+    const logo = allNodes(rendered).find((node) => node.type === 'image' && node.src === FAVICON_SRC);
+    assert.ok(logo, `${family} should show the RouterPlus favicon`);
+    assert.ok(logo.width >= 30 && logo.width === logo.height, `${family} favicon should be square and legible`);
+    assert.equal(logo.resizeMode, 'contain');
+    const remoteImages = allNodes(rendered).filter(
+      (node) => node.type === 'image' && /^https?:\/\//i.test(String(node.src)),
+    );
+    assert.deepEqual(remoteImages, [], 'Egern image nodes must not hotlink remote URLs');
+  }
+
+  const error = renderError(
+    'systemMedium',
+    { kind: 'network', title: '暂时无法连接', message: '请检查网络后重试。', hint: '自动重试', short: '网络离线' },
+    meta.refreshAfter,
+  );
+  validateWidget(error);
+  assert.ok(allNodes(error).some((node) => node.type === 'image' && node.src === FAVICON_SRC));
+
+  const notice = renderNotice('systemLarge', {
+    title: '未找到 Pass 额度',
+    message: '当前 Key 没有 Pass 窗口。',
+    hint: '请检查 Key。',
+    short: '无 Pass 额度',
+    refreshAfter: meta.refreshAfter,
+  });
+  validateWidget(notice);
+  assert.ok(allNodes(notice).some((node) => node.type === 'image' && node.src === FAVICON_SRC));
+});
+
+test('uses a responsive visual hierarchy across widget sizes', () => {
+  const snapshot = snapshotFor();
+  const meta = { now: NOW, refreshAfter: new Date(NOW + 900000).toISOString(), stale: false };
+  const small = renderSnapshot('systemSmall', snapshot, meta);
+  const medium = renderSnapshot('systemMedium', snapshot, meta);
+  const large = renderSnapshot('systemLarge', snapshot, meta);
+
+  // Small 的顶栏空间有限：用更短的标签，把“已用百分比”放到余额上方。
+  assert.equal(small.padding, 14);
+  assert.ok(textIncludes(small, 'DeepSeek 余额'));
+  assert.ok(textIncludes(small, '已用 25.5%'));
+  assert.ok(!textIncludes(small, 'DeepSeek 等效剩余'));
+
+  // Medium 保留完整标签，并用右侧独立百分比磁贴建立主次层级。
+  assert.ok(textIncludes(medium, 'DeepSeek 等效剩余额度'));
+  assert.ok(allNodes(medium).some((node) => node.type === 'text' && node.text === '25.5%'));
+  assert.ok(allNodes(medium).some((node) => node.type === 'text' && node.text === '已用'));
+
+  // Large 的主视觉卡片、两张指标卡和首日窗口卡都使用圆角表面。
+  const heroPanel = large.children[1];
+  assert.equal(heroPanel.type, 'stack');
+  assert.ok(heroPanel.padding);
+  assert.ok(heroPanel.borderRadius >= 16);
+  assert.equal(heroPanel.borderWidth, 1);
+  assert.ok(heroPanel.children.some((node) => node.type === 'stack'));
+
+  const stats = large.children[3];
+  assert.equal(stats.type, 'stack');
+  assert.equal(stats.children.length, 2);
+  assert.ok(stats.children.every((node) => node.type === 'stack' && node.flex === 1 && node.borderRadius >= 12));
+
+  const firstDayCard = large.children.find(
+    (node) => node.type === 'stack' && collectText(node).includes('首日额度开放中'),
+  );
+  assert.ok(firstDayCard);
+  assert.ok(firstDayCard.padding);
+  assert.equal(firstDayCard.borderWidth, 1);
+  assert.ok(firstDayCard.borderRadius >= 14);
 });
 
 test('renders carryover total with an approximation marker', () => {
@@ -691,6 +782,17 @@ test('renders exhausted and unpaid states with warning copy', () => {
   assert.ok(textIncludes(unpaid, 'Pass 已暂停'));
   assert.ok(textIncludes(unpaid, '$0.00'));
   assert.ok(!textIncludes(unpaid, '额度已用尽'));
+
+  const smallUnpaid = renderSnapshot(
+    'systemSmall',
+    snapshotFor({ label: 'Pass, renewal not paid', usedPercent: 7, firstDay: null }),
+    meta,
+  );
+  validateWidget(smallUnpaid);
+  assert.ok(textIncludes(smallUnpaid, 'Pass 已暂停'));
+  assert.ok(textIncludes(smallUnpaid, '已停用'));
+  assert.ok(textIncludes(smallUnpaid, '续费未支付'));
+  assert.ok(!textIncludes(smallUnpaid, '已用 7%'));
 });
 
 test('renders stale cache wording when offline', () => {
