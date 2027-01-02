@@ -636,6 +636,75 @@ test('drops first-day window once its reset time has passed', () => {
   assert.equal(expired.firstDay, null);
 });
 
+test('hides first-day window on a renewed subscription even when the API returns the window', () => {
+  const cachedProfile = {
+    tier: 'plus',
+    entitlementUsd: 260,
+    cycleResetMs: Date.parse(CYCLE),
+    firstSeenAt: NOW - 3600000,
+    renewalSeen: false,
+    updatedAt: NOW - 60000,
+  };
+  const sameFirstCycle = snapshotFor({}, { cachedProfile });
+  assert.equal(sameFirstCycle.renewalSeen, false);
+  assert.ok(sameFirstCycle.firstDay);
+
+  const renewed = snapshotFor(
+    {
+      label: 'Pass, $194 left',
+      usedPercent: 25.5,
+      resetsAt: '2027-03-01T00:00:00.000Z',
+      firstDay: {
+        id: 'pass-first-day',
+        label: 'First day, $5 left',
+        usedPercent: 75,
+        resetsAt: '2027-01-02T10:00:00.000Z',
+      },
+    },
+    { cachedProfile },
+  );
+  assert.equal(renewed.renewalSeen, true);
+  assert.equal(renewed.firstDay, null);
+
+  // 新周期保存下来的续费标记在后续刷新中继续生效。
+  const stillRenewed = snapshotFor(
+    { resetsAt: '2027-03-01T00:00:00.000Z' },
+    {
+      cachedProfile: {
+        ...cachedProfile,
+        cycleResetMs: renewed.cycleResetMs,
+        renewalSeen: renewed.renewalSeen,
+        updatedAt: renewed.fetchedAt,
+      },
+    },
+  );
+  assert.equal(stillRenewed.firstDay, null);
+});
+
+test('hides first-day window after its first 24 hours even without a usable reset time', () => {
+  const dayMs = 24 * 60 * 60 * 1000;
+  const cachedProfile = {
+    tier: 'plus',
+    entitlementUsd: 260,
+    cycleResetMs: Date.parse(CYCLE),
+    firstSeenAt: NOW,
+    renewalSeen: false,
+    updatedAt: NOW,
+  };
+  const noReset = { id: 'pass-first-day', label: 'First day, $5 left', usedPercent: 75 };
+  const active = snapshotFor({ firstDay: noReset }, { now: NOW + dayMs - 1000, cachedProfile });
+  assert.ok(active.firstDay);
+
+  const expired = snapshotFor({ firstDay: noReset }, { now: NOW + dayMs + 1000, cachedProfile });
+  assert.equal(expired.firstDay, null);
+
+  // 重置时间远超过 24 小时也不当作首日窗口。
+  const longWindow = snapshotFor({
+    firstDay: { ...noReset, resetsAt: CYCLE },
+  });
+  assert.equal(longWindow.firstDay, null);
+});
+
 test('normalizes family names and formats money/percent', () => {
   assert.equal(normalizeFamily('systemSmall'), 'systemSmall');
   assert.equal(normalizeFamily('Small'), 'systemSmall');
@@ -822,6 +891,20 @@ test('uses a responsive visual hierarchy across widget sizes', () => {
     0,
   );
   assert.ok(allNodes(large).some((node) => node.type === 'text' && node.text === '按 DeepSeek 峰时价折算'));
+});
+
+test('first-day copy disappears after the first subscription window ends', () => {
+  const meta = { now: NOW, refreshAfter: new Date(NOW + 900000).toISOString(), stale: false };
+  const snapshot = snapshotFor();
+  const medium = renderSnapshot('systemMedium', { ...snapshot, renewalSeen: true }, meta);
+  const large = renderSnapshot('systemLarge', { ...snapshot, renewalSeen: true }, meta);
+  const rectangular = renderSnapshot('accessoryRectangular', { ...snapshot, renewalSeen: true }, meta);
+  assert.ok(!textIncludes(medium, '首日可用'));
+  assert.ok(textIncludes(medium, '总额 $260.00'));
+  assert.ok(!textIncludes(large, '首日额度'));
+  assert.ok(textIncludes(large, '本月总额 $260.00'));
+  assert.ok(!textIncludes(rectangular, '首日可用'));
+  assert.ok(textIncludes(rectangular, '已用 25.5%'));
 });
 
 test('renders carryover total with an approximation marker', () => {
@@ -1199,6 +1282,58 @@ test('ambiguous second refresh in the same cycle uses the cached tier', async ()
   assert.equal(profile.tier, 'plus');
   assert.equal(profile.entitlementUsd, 260);
   assert.equal(profile.cycleResetMs, Date.parse(CYCLE));
+});
+
+test('persists renewal detection and stops showing first-day quota on later cycles', async () => {
+  const storage = new MemoryStorage();
+  const first = makeCtx({ response: jsonResponse(rawQuota()), storage });
+  const firstWidget = await widget(first.ctx);
+  assert.ok(textIncludes(firstWidget, '首日可用 $5.00'));
+  const savedFirst = Object.values(storage.writes.at(-1).profiles)[0];
+  assert.equal(savedFirst.firstSeenAt, NOW);
+  assert.equal(savedFirst.renewalSeen, false);
+
+  const renewal = makeCtx({
+    response: jsonResponse(rawQuota({
+      label: 'Pass, $194 left',
+      usedPercent: 25.5,
+      resetsAt: '2027-03-01T00:00:00.000Z',
+      firstDay: {
+        id: 'pass-first-day',
+        label: 'First day, $5 left',
+        usedPercent: 75,
+        resetsAt: '2027-03-01T10:00:00.000Z',
+      },
+    })),
+    storage,
+    now: Date.parse('2027-03-01T06:00:00.000Z'),
+  });
+  const renewalWidget = await widget(renewal.ctx);
+  validateWidget(renewalWidget);
+  assert.ok(!textIncludes(renewalWidget, '首日可用'));
+  assert.ok(textIncludes(renewalWidget, '总额 $260.00'));
+  const savedRenewal = Object.values(storage.writes.at(-1).profiles)[0];
+  assert.equal(savedRenewal.renewalSeen, true);
+
+  const large = makeCtx({
+    family: 'systemLarge',
+    response: jsonResponse(rawQuota({
+      label: 'Pass, $194 left',
+      usedPercent: 25.5,
+      resetsAt: '2027-03-01T00:00:00.000Z',
+      firstDay: {
+        id: 'pass-first-day',
+        label: 'First day, $5 left',
+        usedPercent: 75,
+        resetsAt: '2027-03-01T10:00:00.000Z',
+      },
+    })),
+    storage,
+    now: Date.parse('2027-03-01T06:15:00.000Z'),
+  });
+  const largeWidget = await widget(large.ctx);
+  validateWidget(largeWidget);
+  assert.ok(!textIncludes(largeWidget, '首日额度'));
 });
 
 test('retains cached tier when the account renews unsuccessfully and ignores expired cache', async () => {

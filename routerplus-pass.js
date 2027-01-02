@@ -28,6 +28,7 @@ const MAX_PROFILES = 3;
 const DEFAULT_REFRESH_MINUTES = 15;
 const STALE_REFRESH_MINUTES = 5;
 const FIRST_DAY_SHARE = 0.2;
+const FIRST_DAY_WINDOW_MS = 24 * 60 * 60 * 1000;
 const TIER_ORDER = ['pass', 'plus', 'max'];
 
 const COLORS = {
@@ -811,7 +812,23 @@ function buildSnapshot(quota, { now, tierOverride = null, cachedProfile = null }
     if (remainingUsd <= 0.004) remainingUsd = 0;
   }
 
-  const firstDay = buildFirstDay(quota.firstDayRaw, now, tier ? PLANS[tier] : null);
+  const cachedCycleResetMs = Number(cachedProfile && cachedProfile.cycleResetMs);
+  const cachedFirstSeenAt = Number(cachedProfile && cachedProfile.firstSeenAt);
+  const cachedUpdatedAt = Number(cachedProfile && cachedProfile.updatedAt);
+  const firstSeenAt =
+    cachedFirstSeenAt > 0 ? cachedFirstSeenAt : cachedUpdatedAt > 0 ? cachedUpdatedAt : now;
+  const renewalSeen =
+    Boolean(cachedProfile && cachedProfile.renewalSeen) ||
+    Boolean(
+      cachedProfile &&
+      cachedCycleResetMs > 0 &&
+      pass.resetsAtMs != null &&
+      cachedCycleResetMs !== pass.resetsAtMs,
+    );
+  // “首日可用”只属于首次订阅的前 24 小时；一旦观察到新周期或超过 24 小时就不再展示。
+  const firstDay = renewalSeen
+    ? null
+    : buildFirstDay(quota.firstDayRaw, now, tier ? PLANS[tier] : null, firstSeenAt);
   // 以接口约定为准：usedPercent < 100 时一定还有余额，不能因为 label
   // 四舍五入到 "$0" 就提前显示“已用尽”。
   const exhausted = !unpaid && usedPercent >= 100;
@@ -829,15 +846,22 @@ function buildSnapshot(quota, { now, tierOverride = null, cachedProfile = null }
     cycleResetMs: pass.resetsAtMs,
     resetsAt: pass.resetsAt,
     firstDay,
+    firstSeenAt,
+    renewalSeen,
     accountLabel: quota.accountLabel || '',
     sourceLabel: label,
     fetchedAt: now,
   };
 }
 
-function buildFirstDay(raw, now, plan) {
+function buildFirstDay(raw, now, plan, firstSeenAt = now) {
   if (!raw) return null;
-  if (raw.resetsAtMs != null && raw.resetsAtMs <= now) return null;
+  // 只在首次订阅后的 24 小时内展示“首日可用”，超时后不再依赖接口是否仍返回该窗口。
+  if (now - firstSeenAt >= FIRST_DAY_WINDOW_MS) return null;
+  if (raw.resetsAtMs != null) {
+    if (raw.resetsAtMs <= now) return null;
+    if (raw.resetsAtMs - now > FIRST_DAY_WINDOW_MS + 60 * 60 * 1000) return null;
+  }
 
   const usedPercent = clamp(raw.usedPercent, 0, 100);
   const parsed = parseLabelAmount(raw.label);
@@ -909,6 +933,8 @@ function saveProfile(ctx, fingerprint, snapshot, config) {
       tier: snapshot.tier,
       entitlementUsd: snapshot.entitlementUsd,
       cycleResetMs: snapshot.cycleResetMs,
+      firstSeenAt: snapshot.firstSeenAt,
+      renewalSeen: Boolean(snapshot.renewalSeen),
       updatedAt: snapshot.fetchedAt,
       refreshMinutes: config.refreshMinutes,
       last: {
@@ -923,6 +949,8 @@ function saveProfile(ctx, fingerprint, snapshot, config) {
         cycleResetMs: snapshot.cycleResetMs,
         resetsAt: snapshot.resetsAt,
         firstDay: snapshot.firstDay,
+        firstSeenAt: snapshot.firstSeenAt,
+        renewalSeen: Boolean(snapshot.renewalSeen),
         accountLabel: snapshot.accountLabel,
         fetchedAt: snapshot.fetchedAt,
       },
@@ -1219,7 +1247,11 @@ function displayState(snapshot, plan, now) {
   const reset = resetText(snapshot, now);
 
   let firstDay = null;
-  if (snapshot.firstDay && typeof snapshot.firstDay === 'object') {
+  const firstSeenAt = Number(snapshot.firstSeenAt);
+  const firstDayExpired =
+    snapshot.renewalSeen ||
+    (Number.isFinite(firstSeenAt) && firstSeenAt > 0 && now - firstSeenAt >= FIRST_DAY_WINDOW_MS);
+  if (!firstDayExpired && snapshot.firstDay && typeof snapshot.firstDay === 'object') {
     const fdReset = Number(snapshot.firstDay.resetAtMs);
     const active = !Number.isFinite(fdReset) || fdReset > now;
     const fdRemaining = Number(snapshot.firstDay.remainingUsd);
