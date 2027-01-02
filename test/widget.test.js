@@ -906,7 +906,8 @@ test('renders all accessory families', () => {
   const circular = renderSnapshot('accessoryCircular', snapshot, meta);
   const rectangular = renderSnapshot('accessoryRectangular', snapshot, meta);
   for (const rendered of [inline, circular, rectangular]) validateWidget(rendered);
-  assert.ok(textIncludes(inline, 'RouterPlus Plus · 余额 $194.00'));
+  assert.ok(textIncludes(inline, 'Plus · 余额 $194.00'));
+  assert.ok(!textIncludes(inline, 'RouterPlus'));
   assert.ok(textIncludes(circular, '余额'));
   assert.ok(textIncludes(circular, '$194'));
   assert.ok(textIncludes(circular, 'Plus · 剩 75%'));
@@ -928,7 +929,8 @@ test('shows balance on every lock screen family across all tiers', () => {
     const circular = renderSnapshot('accessoryCircular', snapshot, meta);
     const rectangular = renderSnapshot('accessoryRectangular', snapshot, meta);
     for (const rendered of [inline, circular, rectangular]) validateWidget(rendered);
-    assert.ok(textIncludes(inline, `RouterPlus ${item.badge} · 余额 ${item.amount}`));
+    assert.ok(textIncludes(inline, `${item.badge} · 余额 ${item.amount}`));
+    assert.ok(!textIncludes(inline, 'RouterPlus'));
     assert.ok(textIncludes(circular, '余额'));
     assert.ok(textIncludes(circular, item.compact));
     assert.ok(textIncludes(circular, `${item.badge} · 剩 ${item.remaining}%`));

@@ -1538,7 +1538,7 @@ function renderAccessoryInline(state, meta) {
   return {
     type: 'widget',
     refreshAfter: meta.refreshAfter,
-    children: [textNode(`RouterPlus ${value}`, 13, 'semibold', COLORS.white, { maxLines: 1, minScale: 0.7 })],
+    children: [textNode(value, 13, 'semibold', COLORS.white, { maxLines: 1, minScale: 0.75 })],
   };
 }
 
