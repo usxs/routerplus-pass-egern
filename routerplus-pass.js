@@ -14,10 +14,10 @@
  *   1. RouterPlus 的 pass 窗口 label 是 "Pass, $93 left" 这类通用文案，通常不会写档位。
  *   2. 档位根据当前周期总额推断：Pass $125，Pass Plus $260 起（含 Pass 结转最多 $385），
  *      Pass Max $1,500 起（含 Plus 结转最多 $1,885）。结转判断会保留余量，不会把某档的
- *      剩余额度截断为档位原价，因此本周期显示的是“实际可用的等值 DeepSeek 额度”。
+ *      剩余额度截断为档位原价，因此本周期显示的是“实际可用的 DeepSeek 余额”。
  *   3. 额度接口把已用百分比向下取整到两位小数；脚本用这个误差范围与金额一起推断，
  *      并把成功识别结果缓存在本机（按 API Key 指纹隔离），以应对临近用尽/离线刷新。
- *   4. Pass 的 $1 按 DeepSeek 峰时定价计，所以剩余美元金额就是等值 DeepSeek 额度。
+ *   4. Pass 的 $1 按 DeepSeek 峰时定价计，所以剩余美元金额就是 DeepSeek 余额。
  */
 
 const API_URL = 'https://api.routerplus.com/v1/usage/t3code';
@@ -1262,9 +1262,9 @@ function displayState(snapshot, plan, now) {
   };
 }
 
-function mainLabelText(state, small) {
+function mainLabelText(state) {
   if (state.unpaid) return 'Pass 已暂停';
-  return small ? 'DeepSeek 余额' : 'DeepSeek 等值剩余额度';
+  return 'DeepSeek 余额';
 }
 
 function footerStatusText(state) {
@@ -1339,7 +1339,7 @@ function renderSmall(state, snapshot, meta, now) {
       { type: 'spacer', flex: 1 },
       row(
         [
-          textNode(mainLabelText(state, true), 10, 'medium', COLORS.secondary, { minScale: 0.85 }),
+          textNode(mainLabelText(state), 10, 'medium', COLORS.secondary, { minScale: 0.85 }),
           spacer(),
           textNode(plan.badge, 9.5, 'bold', plan.accent, {
             maxLines: 1,
@@ -1405,7 +1405,7 @@ function renderMedium(state, snapshot, meta, now) {
       brandHeader(plan, 'systemMedium', snapshot, meta, now),
       row(
         [
-          textNode(mainLabelText(state, false), 12, 'medium', COLORS.secondary, { minScale: 0.85 }),
+          textNode(mainLabelText(state), 12, 'medium', COLORS.secondary, { minScale: 0.85 }),
           spacer(),
           textNode(usageStatusText(state), 11.5, 'semibold', warning ? COLORS.warning : plan.accent, {
             minScale: 0.8,
@@ -1461,7 +1461,7 @@ function renderLarge(state, snapshot, meta, now) {
     brandHeader(plan, 'systemLarge', snapshot, meta, now),
     row(
       [
-        textNode(mainLabelText(state, false), 12.5, 'medium', COLORS.secondary, { minScale: 0.85 }),
+        textNode(mainLabelText(state), 12.5, 'medium', COLORS.secondary, { minScale: 0.85 }),
         spacer(),
         textNode(usageStatusText(state), 11.5, 'semibold', warning ? COLORS.warning : plan.accent, {
           minScale: 0.8,
@@ -1494,7 +1494,7 @@ function renderLarge(state, snapshot, meta, now) {
       ? '可设 PASS_TIER 指定档位'
       : snapshot.accountLabel
         ? `账户 · ${truncate(snapshot.accountLabel, 30)}`
-        : 'DeepSeek 等值额度';
+        : 'DeepSeek 余额';
   children.push(
     row(
       [
@@ -1534,7 +1534,7 @@ function renderAccessoryInline(state, meta) {
   let value;
   if (state.unpaid) value = `${state.plan.shortBadge} · 已停用`;
   else if (state.exhausted) value = `${state.plan.shortBadge} · 已用尽`;
-  else value = `${state.plan.shortBadge} · 等值剩余 ${state.remainingText}`;
+  else value = `${state.plan.shortBadge} · 余额 ${state.remainingText}`;
   return {
     type: 'widget',
     refreshAfter: meta.refreshAfter,
@@ -1556,7 +1556,7 @@ function renderAccessoryCircular(state, meta) {
     padding: 4,
     children: [
       { type: 'spacer' },
-      textNode('等值额度', 9.5, 'semibold', state.plan.accent, { textAlign: 'center', maxLines: 1, minScale: 0.75 }),
+      textNode('余额', 9.5, 'semibold', state.plan.accent, { textAlign: 'center', maxLines: 1, minScale: 0.75 }),
       textNode(amount, 18, 'bold', COLORS.white, { textAlign: 'center', maxLines: 1, minScale: 0.55 }),
       textNode(`${planLabel} · ${status}`, 9.5, 'medium', COLORS.secondary, {
         textAlign: 'center',
@@ -1574,8 +1574,8 @@ function renderAccessoryRectangular(state, meta, now) {
   const amountLine = state.unpaid
     ? '额度已暂停 · 续费未支付'
     : state.exhausted
-      ? '等值剩余 $0.00 · 已用尽'
-      : `等值剩余 ${state.remainingText}`;
+      ? '余额 $0.00 · 已用尽'
+      : `余额 ${state.remainingText}`;
   let detail = `已用 ${formatPercent(state.usedPercent)}`;
   if (state.firstDay && !state.exhausted && !state.unpaid) {
     detail = `首日可用 ${formatAvailable(state.firstDay.remainingUsd, state.firstDay.exhausted)}`;

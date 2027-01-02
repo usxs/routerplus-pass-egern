@@ -399,7 +399,7 @@ test('detects explicit tier names, overrides and management keys', () => {
 // 2. 快照构建
 // ─────────────────────────────────────────────────────────────────────────────
 
-test('builds a Pass Plus snapshot with equivalent DeepSeek allowance', () => {
+test('builds a Pass Plus snapshot with DeepSeek balance', () => {
   const snapshot = snapshotFor();
   assert.equal(snapshot.tier, 'plus');
   assert.equal(snapshot.tierSource, 'inferred');
@@ -682,7 +682,7 @@ test('renders small, medium and large widgets with valid Egern DSL', () => {
   assert.ok(!smallTexts.includes('总额 $260.00'), 'small should not compete with secondary totals');
 
   const mediumTexts = collectText(medium);
-  assert.ok(mediumTexts.includes('DeepSeek 等值剩余额度'));
+  assert.ok(mediumTexts.includes('DeepSeek 余额'));
   assert.ok(mediumTexts.includes('首日可用 $5.00'));
   assert.ok(mediumTexts.includes('更新于 14:00'));
   assert.ok(mediumTexts.includes('$194.00'));
@@ -798,12 +798,12 @@ test('uses a responsive visual hierarchy across widget sizes', () => {
   assert.ok(textIncludes(small, '已用 25.5%'));
   assert.ok(textIncludes(small, 'Pass Plus'));
   assert.ok(textIncludes(small, '2/1续期'));
-  assert.ok(!textIncludes(small, 'DeepSeek 等值剩余'));
+  assert.equal(collectText(small).filter((text) => text === 'DeepSeek 余额').length, 1);
   assert.ok(!textIncludes(small, '首日可用'));
   assert.ok(!textIncludes(small, '总额 '));
 
   // Medium 保留完整标签、已用比例和首日窗口，省掉重复的总卡片。
-  assert.ok(textIncludes(medium, 'DeepSeek 等值剩余额度'));
+  assert.ok(textIncludes(medium, 'DeepSeek 余额'));
   assert.ok(textIncludes(medium, '已用 25.5%'));
   assert.ok(textIncludes(medium, '首日可用 $5.00'));
   assert.equal(medium.padding, 14);
@@ -906,15 +906,15 @@ test('renders all accessory families', () => {
   const circular = renderSnapshot('accessoryCircular', snapshot, meta);
   const rectangular = renderSnapshot('accessoryRectangular', snapshot, meta);
   for (const rendered of [inline, circular, rectangular]) validateWidget(rendered);
-  assert.ok(textIncludes(inline, 'RouterPlus Plus · 等值剩余 $194.00'));
-  assert.ok(textIncludes(circular, '等值额度'));
+  assert.ok(textIncludes(inline, 'RouterPlus Plus · 余额 $194.00'));
+  assert.ok(textIncludes(circular, '余额'));
   assert.ok(textIncludes(circular, '$194'));
   assert.ok(textIncludes(circular, 'Plus · 剩 75%'));
   assert.ok(textIncludes(rectangular, 'RouterPlus Pass Plus'));
-  assert.ok(textIncludes(rectangular, '等值剩余 $194.00'));
+  assert.ok(textIncludes(rectangular, '余额 $194.00'));
 });
 
-test('shows equivalent quota on every lock screen family across all tiers', () => {
+test('shows balance on every lock screen family across all tiers', () => {
   const meta = { now: NOW, refreshAfter: new Date(NOW + 900000).toISOString(), stale: false };
   const cases = [
     { key: 'pass', label: 'Pass, $100 left', usedPercent: 20, badge: 'Pass', longName: 'RouterPlus Pass', amount: '$100.00', compact: '$100', remaining: 80 },
@@ -928,12 +928,12 @@ test('shows equivalent quota on every lock screen family across all tiers', () =
     const circular = renderSnapshot('accessoryCircular', snapshot, meta);
     const rectangular = renderSnapshot('accessoryRectangular', snapshot, meta);
     for (const rendered of [inline, circular, rectangular]) validateWidget(rendered);
-    assert.ok(textIncludes(inline, `RouterPlus ${item.badge} · 等值剩余 ${item.amount}`));
-    assert.ok(textIncludes(circular, '等值额度'));
+    assert.ok(textIncludes(inline, `RouterPlus ${item.badge} · 余额 ${item.amount}`));
+    assert.ok(textIncludes(circular, '余额'));
     assert.ok(textIncludes(circular, item.compact));
     assert.ok(textIncludes(circular, `${item.badge} · 剩 ${item.remaining}%`));
     assert.ok(textIncludes(rectangular, item.longName));
-    assert.ok(textIncludes(rectangular, `等值剩余 ${item.amount}`));
+    assert.ok(textIncludes(rectangular, `余额 ${item.amount}`));
   }
 });
 
@@ -943,13 +943,13 @@ test('lock screen shows explicit exhausted and unpaid status', () => {
   assert.equal(exhausted.status, 'exhausted');
   assert.ok(textIncludes(renderSnapshot('accessoryInline', exhausted, meta), 'Plus · 已用尽'));
   assert.ok(textIncludes(renderSnapshot('accessoryCircular', exhausted, meta), 'Plus · 已用尽'));
-  assert.ok(textIncludes(renderSnapshot('accessoryRectangular', exhausted, meta), '等值剩余 $0.00 · 已用尽'));
+  assert.ok(textIncludes(renderSnapshot('accessoryRectangular', exhausted, meta), '余额 $0.00 · 已用尽'));
 
   const unpaid = snapshotFor({ label: 'Pass, renewal not paid', usedPercent: 7, firstDay: null }, { tierOverride: 'plus' });
   assert.equal(unpaid.status, 'unpaid');
   assert.ok(textIncludes(renderSnapshot('accessoryInline', unpaid, meta), '已停用'));
   const circular = renderSnapshot('accessoryCircular', unpaid, meta);
-  assert.ok(textIncludes(circular, '等值额度'));
+  assert.ok(textIncludes(circular, '余额'));
   assert.ok(textIncludes(circular, '· 已停用'));
   assert.ok(textIncludes(renderSnapshot('accessoryRectangular', unpaid, meta), '额度已暂停 · 续费未支付'));
 });
@@ -1172,7 +1172,7 @@ test('a key without pass windows renders a notice, not a fabricated quota', asyn
   const rendered = await widget(ctx);
   validateWidget(rendered);
   assert.ok(textIncludes(rendered, '未找到 Pass 额度'));
-  assert.ok(!textIncludes(rendered, 'DeepSeek 等值剩余'));
+  assert.ok(!textIncludes(rendered, 'DeepSeek 余额'));
   assert.equal(storage.writes.length, 0);
 });
 
